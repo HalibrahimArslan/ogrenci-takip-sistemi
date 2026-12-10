@@ -1,33 +1,34 @@
-// Tarihler veritabanında 'YYYY-MM-DD' metni olarak tutulur (yerel saat).
+// Tarihler veritabanında 'YYYY-MM-DD' metni olarak tutulur (Türkiye saati).
 
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
 const iki = (n: number) => String(n).padStart(2, '0');
 
-export function isoTarih(d: Date): string {
-  return `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}`;
-}
-
+/** Bugünün tarihi, Türkiye saatine göre (sunucu hangi saat diliminde olursa olsun). */
 export function bugun(): string {
-  return isoTarih(new Date());
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
 }
 
 function coz(iso: string): Date {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+export function gecerliTarih(s: string | undefined | null): s is string {
+  return !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(coz(s).getTime());
 }
 
 export function gunEkle(iso: string, gun: number): string {
   const d = coz(iso);
-  d.setDate(d.getDate() + gun);
-  return isoTarih(d);
+  d.setUTCDate(d.getUTCDate() + gun);
+  return `${d.getUTCFullYear()}-${iki(d.getUTCMonth() + 1)}-${iki(d.getUTCDate())}`;
 }
 
 /** 10 Aralık Perşembe */
 export function uzunTarih(iso: string): string {
   const d = coz(iso);
-  return `${d.getDate()} ${AYLAR[d.getMonth()]} ${GUNLER[d.getDay()]}`;
+  return `${d.getUTCDate()} ${AYLAR[d.getUTCMonth()]} ${GUNLER[d.getUTCDay()]}`;
 }
 
 /** 10.12.2026 */
@@ -43,7 +44,7 @@ export function tarihSaat(s: string): string {
 }
 
 export function selamla(): string {
-  const s = new Date().getHours();
+  const s = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: 'numeric', hour12: false }).format(new Date()));
   if (s < 12) return 'Günaydın';
   if (s < 18) return 'İyi günler';
   return 'İyi akşamlar';

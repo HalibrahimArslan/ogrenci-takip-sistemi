@@ -1,23 +1,31 @@
-import * as SMS from 'expo-sms';
-
-export type SmsSonuc = 'gonderildi' | 'iptal' | 'acildi' | 'yok';
 
 /**
- * Telefonun kendi SMS uygulamasını alıcılar ve metinle açar.
- * iOS 'sent' / 'cancelled' döndürür; Android her zaman 'unknown' döndürür ("açıldı" sayılır).
+ * Telefonun mesaj uygulamasını alıcılar ve metinle açan sms: bağlantısı.
+ * iOS çoklu alıcı için "sms:/open?addresses=" biçimini, Android "sms:a,b?body=" biçimini kullanır.
  */
-export async function smsAc(telefonlar: string[], metin: string): Promise<SmsSonuc> {
-  if (!(await SMS.isAvailableAsync())) return 'yok';
-  const { result } = await SMS.sendSMSAsync(telefonlar, metin);
-  if (result === 'sent') return 'gonderildi';
-  if (result === 'cancelled') return 'iptal';
-  return 'acildi';
+export function smsBaglantisi(telefonlar: string[], metin: string, ios: boolean): string {
+  const numaralar = telefonlar.map(uluslararasi);
+  const govde = encodeURIComponent(metin);
+  if (ios) {
+    return numaralar.length === 1
+      ? `sms:${numaralar[0]}&body=${govde}`
+      : `sms:/open?addresses=${numaralar.join(',')}&body=${govde}`;
+  }
+  return `sms:${numaralar.join(',')}?body=${govde}`;
+}
+
+/** 05XXXXXXXXX -> +905XXXXXXXXX */
+export function uluslararasi(tel: string): string {
+  const d = tel.replace(/\D/g, '');
+  if (d.startsWith('90')) return `+${d}`;
+  if (d.startsWith('0')) return `+9${d}`;
+  return `+90${d}`;
 }
 
 export const sonucMetni: Record<string, string> = {
   gonderildi: 'Gönderildi',
-  acildi: 'Açıldı',
-  iptal: 'İptal edildi',
+  acildi: 'SMS açıldı',
+  hata: 'Gönderilemedi',
 };
 
 // GSM-7 alfabesi: bu karakterler dışında bir karakter varsa mesaj Unicode (70 karakter) olur.

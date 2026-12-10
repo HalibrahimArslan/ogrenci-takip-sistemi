@@ -1,0 +1,66 @@
+import Link from 'next/link';
+import { EmptyState, Icon, Card, PageHeader, ListRow } from '@/components/ui';
+import { kullaniciGerekli } from '@/lib/oturum';
+import { dersKayitlari, siniflar } from '@/lib/sorgular';
+import { uzunTarih } from '@/lib/tarih';
+import type { DersKaydi } from '@/lib/tipler';
+
+export const metadata = { title: 'Dersler' };
+
+export default async function LessonsPage({ searchParams }: PageProps<'/dersler'>) {
+  const k = await kullaniciGerekli();
+  const yonetici = k.rol === 'yonetici';
+  const sinif = Number((await searchParams).sinif) || 0;
+  const liste = dersKayitlari(yonetici ? undefined : k.id).filter((d) => !sinif || d.sinif_id === sinif);
+  const gruplar = new Map<string, DersKaydi[]>();
+  liste.forEach((d) => gruplar.set(d.tarih, [...(gruplar.get(d.tarih) ?? []), d]));
+  const tumSiniflar = yonetici ? siniflar() : [];
+
+  return (
+    <>
+      <PageHeader
+        title="Dersler"
+        subtitle="İşlenen konu ve ödev kayıtları"
+        trailing={
+          <Link href="/dersler/yeni" className="btn-primary">
+            <Icon name="plus" /> <span className="hidden sm:inline">Ders kaydı</span>
+          </Link>
+        }
+      />
+      {tumSiniflar.length > 1 ? (
+        <form className="mb-4 flex gap-2">
+          <select name="sinif" defaultValue={sinif || ''} className="field w-auto min-w-36" aria-label="Sınıf">
+            <option value="">Tüm sınıflar</option>
+            {tumSiniflar.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.ad}
+              </option>
+            ))}
+          </select>
+          <button className="btn-secondary">Göster</button>
+        </form>
+      ) : null}
+      {liste.length === 0 ? (
+        <Card>
+          <EmptyState message="Henüz ders kaydı yok. Derste işlenen konuyu ve ödevi buradan girebilirsiniz." icon="book" action={{ label: 'Ders kaydı ekle', href: '/dersler/yeni' }} />
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {[...gruplar.entries()].map(([tarih, kayitlar]) => (
+            <Card key={tarih} className="overflow-hidden">
+              <h2 className="px-4 pt-3 text-sm font-medium text-muted">{uzunTarih(tarih)}</h2>
+              {kayitlar.map((d) => (
+                <ListRow
+                  key={d.id}
+                  href={`/dersler/${d.id}`}
+                  title={`${d.ders_saati}. ders · ${d.ders_adi} · ${d.sinif_adi}`}
+                  subtitle={[d.konu, d.odev ? `Ödev: ${d.odev}` : null, yonetici ? d.ogretmen_adi : null].filter(Boolean).join(' · ')}
+                />
+              ))}
+            </Card>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

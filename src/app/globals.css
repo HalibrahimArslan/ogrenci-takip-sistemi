@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+/* Design tokens: colors, type and radii in one place (docs/EKRANLAR.md). */
+@theme {
+  --color-primary: #1d4ed8;
+  --color-primary-dark: #1e40af;
+  --color-primary-soft: #dbeafe;
+  --color-ink: #111827;
+  --color-muted: #4b5563;
+  --color-line: #d1d5db;
+  --color-divider: #f3f4f6;
+  --color-surface-muted: #f9fafb;
+  --color-present: #15803d;
+  --color-present-soft: #dcfce7;
+  --color-absent: #b91c1c;
+  --color-absent-soft: #fef2f2;
+  --color-late: #b45309;
+  --color-late-soft: #fef3c7;
+  --color-excused: #6d28d9;
+  --color-excused-soft: #ede9fe;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 12px;
+  --radius-field: 8px;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-surface-muted);
+  color: var(--color-ink);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Visible keyboard focus for links and disclosure summaries (buttons and fields style their own). */
+a:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Shared component utilities */
+@utility card {
+  @apply rounded-card bg-white shadow-[0_1px_3px_rgba(17,24,39,0.08)];
+}
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-field px-4 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-primary text-white hover:bg-primary-dark;
+}
+@utility btn-secondary {
+  @apply btn border border-primary bg-white text-primary hover:bg-primary-soft;
+}
+@utility btn-danger {
+  @apply btn border border-absent bg-white text-absent hover:bg-absent-soft;
+}
+@utility btn-text {
+  @apply btn px-2 text-primary hover:underline;
+}
+@utility field {
+  @apply block min-h-12 w-full rounded-field border border-line bg-white px-3 py-2 text-base text-ink placeholder:text-gray-400 focus:border-primary focus:outline-2 focus:outline-primary-soft aria-invalid:border-2 aria-invalid:border-absent;
+}
+@utility field-label {
+  @apply mb-1.5 block text-sm font-medium text-ink;
+}
+@utility chip {
+  @apply inline-flex min-h-10 cursor-pointer items-center rounded-full border border-line bg-white px-3.5 text-sm font-semibold text-gray-700 select-none has-checked:border-primary has-checked:bg-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-primary;
+}
+@utility list-row {
+  @apply flex min-h-14 items-center gap-3 border-b border-divider px-4 py-2 last:border-b-0;
+}
