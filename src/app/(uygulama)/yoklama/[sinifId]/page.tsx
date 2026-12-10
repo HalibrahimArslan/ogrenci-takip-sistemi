@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { Notice, EmptyState, Icon, PageHeader } from '@/components/ui';
 import { bir } from '@/lib/db';
 import { kullaniciGerekli } from '@/lib/oturum';
-import { sinifaYetkili, sinifOgrencileri, yoklama } from '@/lib/sorgular';
+import { aktifSinifMi, sinifaYetkili, sinifOgrencileri, yoklama } from '@/lib/sorgular';
 import { bugun, gecerliTarih, gunEkle, tarihSaat, uzunTarih } from '@/lib/tarih';
 import { AttendanceForm } from './AttendanceForm';
 
@@ -47,7 +47,9 @@ export default async function AttendancePage({ params, searchParams }: PageProps
           <span className="size-11" />
         )}
       </div>
-      {!yetkili ? (
+      {!aktifSinifMi(sinifId) ? (
+        <Notice tone="warning">Bu sınıf arşivlenmiş bir döneme ait; yoklaması değiştirilemez.</Notice>
+      ) : !yetkili ? (
         <Notice tone="warning">Bu sınıfın yoklamasını yalnızca sınıf öğretmeni veya yönetici alabilir.</Notice>
       ) : ogrenciler.length === 0 ? (
         <EmptyState message="Bu sınıfta kayıtlı öğrenci yok." icon="users" />

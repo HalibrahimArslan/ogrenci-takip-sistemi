@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { bir, calistir } from '../db';
 import { adHatasi, sadeceRakam, telefonHatasi } from '../dogrulama';
 import { sifreHash, yoneticiGerekli } from '../oturum';
+import { aktifDonem, aktifSinifMi } from '../sorgular';
 import { formDegerleri, type FormDurumu, type Rol } from '../tipler';
 
 const metin = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
@@ -15,16 +16,19 @@ export async function sinifKaydet(id: number | null, _: FormDurumu, f: FormData)
   const ogretmen = Number(f.get('ogretmen')) || null;
   if (!ad) return { hatalar: { ad: 'Sınıf adını girin (örn. 7-A).' }, degerler: formDegerleri(f) };
   if (ad.length > 20) return { hatalar: { ad: 'En fazla 20 karakter.' }, degerler: formDegerleri(f) };
-  if (bir('SELECT id FROM siniflar WHERE ad = ? AND id != ?', ad, id ?? 0)) return { hatalar: { ad: 'Bu sınıf zaten var.' }, degerler: formDegerleri(f) };
+  const donem = aktifDonem();
+  if (id && !aktifSinifMi(id)) return { mesaj: 'Arşivdeki dönemin sınıfları değiştirilemez.' };
+  if (bir('SELECT id FROM siniflar WHERE donem_id = ? AND ad = ? AND id != ?', donem.id, ad, id ?? 0)) return { hatalar: { ad: 'Bu dönemde bu adla bir sınıf var.' }, degerler: formDegerleri(f) };
   if (id) calistir('UPDATE siniflar SET ad = ?, sinif_ogretmeni_id = ? WHERE id = ?', ad, ogretmen, id);
-  else calistir('INSERT INTO siniflar (ad, sinif_ogretmeni_id) VALUES (?, ?)', ad, ogretmen);
+  else calistir('INSERT INTO siniflar (donem_id, ad, sinif_ogretmeni_id) VALUES (?, ?, ?)', donem.id, ad, ogretmen);
   revalidatePath('/', 'layout');
   redirect('/kurum/siniflar');
 }
 
 export async function sinifSil(id: number) {
   await yoneticiGerekli();
-  const n = bir<{ n: number }>('SELECT COUNT(*) AS n FROM ogrenciler WHERE sinif_id = ?', id)?.n ?? 0;
+  if (!aktifSinifMi(id)) redirect('/kurum/siniflar');
+  const n = bir<{ n: number }>('SELECT COUNT(*) AS n FROM sinif_kayitlari WHERE sinif_id = ?', id)?.n ?? 0;
   const d = bir<{ n: number }>('SELECT COUNT(*) AS n FROM ders_kayitlari WHERE sinif_id = ?', id)?.n ?? 0;
   if (n || d) redirect(`/kurum/siniflar?duzenle=${id}&hata=${n ? 'ogrenci' : 'ders'}`);
   calistir('DELETE FROM siniflar WHERE id = ?', id);

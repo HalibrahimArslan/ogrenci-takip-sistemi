@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { EmptyState, Icon, Card, PageHeader, ListRow } from '@/components/ui';
 import { hepsi } from '@/lib/db';
 import { kullaniciGerekli } from '@/lib/oturum';
+import { aktifDonem } from '@/lib/sorgular';
 import { tarihSaat } from '@/lib/tarih';
 
 export const metadata = { title: 'Duyurular' };
@@ -15,7 +16,8 @@ export default async function AnnouncementsPage() {
          (SELECT group_concat(s.ad, ', ') FROM duyuru_siniflari ds JOIN siniflar s ON s.id = ds.sinif_id WHERE ds.duyuru_id = d.id) END AS hedef,
        (SELECT COUNT(*) FROM bildirimler b WHERE b.duyuru_id = d.id AND b.sonuc != 'hata') AS gonderim
      FROM duyurular d LEFT JOIN kullanicilar k ON k.id = d.yazar_id
-     ${yonetici ? '' : 'WHERE d.yazar_id = ?'} ORDER BY d.id DESC`,
+     WHERE d.donem_id = ? ${yonetici ? '' : 'AND d.yazar_id = ?'} ORDER BY d.id DESC`,
+    aktifDonem().id,
     ...(yonetici ? [] : [k.id]),
   );
   return (

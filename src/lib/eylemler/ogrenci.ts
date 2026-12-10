@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { bir, calistir, islem } from '../db';
 import { adHatasi, sadeceRakam, tcHatasi, telefonHatasi } from '../dogrulama';
 import { yoneticiGerekli } from '../oturum';
+import { aktifSinifMi } from '../sorgular';
 import { ANNE_BABA_DURUMLARI, YAKINLIKLAR, formDegerleri, type FormDurumu } from '../tipler';
 
 const metin = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
@@ -31,7 +32,7 @@ export async function ogrenciKaydet(id: number | null, _: FormDurumu, f: FormDat
   if (t) h.tc = t;
   else if (bir('SELECT id FROM ogrenciler WHERE tc = ? AND id != ?', v.tc, id ?? 0)) h.tc = 'Bu TC ile kayıtlı bir öğrenci var.';
   if (v.okul.length < 3) h.okul = 'Öğrencinin gittiği okulu girin.';
-  if (!bir('SELECT id FROM siniflar WHERE id = ?', v.sinif_id)) h.sinif_id = 'Sınıf seçin.';
+  if (!aktifSinifMi(v.sinif_id)) h.sinif_id = 'Sınıf seçin.';
   if (v.adres.length < 10) h.adres = 'Adres en az 10 karakter olmalı.';
   else if (v.adres.length > 300) h.adres = 'Adres en fazla 300 karakter olabilir.';
   if (!ANNE_BABA_DURUMLARI.includes(v.anne_baba_durumu)) h.anne_baba_durumu = 'Anne-baba durumunu seçin.';
@@ -39,17 +40,29 @@ export async function ogrenciKaydet(id: number | null, _: FormDurumu, f: FormDat
 
   const degerler = [v.sinif_id, v.okul_no, v.ad, v.soyad, v.tc, v.okul, v.adres, v.anne_baba_durumu] as const;
   if (id) {
-    calistir(
-      'UPDATE ogrenciler SET sinif_id = ?, okul_no = ?, ad = ?, soyad = ?, tc = ?, okul = ?, adres = ?, anne_baba_durumu = ? WHERE id = ?',
-      ...degerler, id,
-    );
+    const eski = bir<{ sinif_id: number }>('SELECT sinif_id FROM ogrenciler WHERE id = ?', id);
+    islem(() => {
+      calistir(
+        'UPDATE ogrenciler SET sinif_id = ?, okul_no = ?, ad = ?, soyad = ?, tc = ?, okul = ?, adres = ?, anne_baba_durumu = ? WHERE id = ?',
+        ...degerler, id,
+      );
+      // Sınıf değiştiyse sınıf kaydı geçmişi güncellenir.
+      if (eski && eski.sinif_id !== v.sinif_id) {
+        calistir("UPDATE sinif_kayitlari SET bitis = date('now','localtime'), ayrilma_nedeni = 'sinif_degisti' WHERE ogrenci_id = ? AND sinif_id = ?", id, eski.sinif_id);
+        calistir('INSERT OR REPLACE INTO sinif_kayitlari (ogrenci_id, sinif_id) VALUES (?, ?)', id, v.sinif_id);
+      }
+    });
     revalidatePath('/', 'layout');
     redirect(`/ogrenciler/${id}`);
   }
-  const r = calistir(
-    'INSERT INTO ogrenciler (sinif_id, okul_no, ad, soyad, tc, okul, adres, anne_baba_durumu) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    ...degerler,
-  );
+  const r = islem(() => {
+    const yeni = calistir(
+      'INSERT INTO ogrenciler (sinif_id, okul_no, ad, soyad, tc, okul, adres, anne_baba_durumu) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      ...degerler,
+    );
+    calistir('INSERT INTO sinif_kayitlari (ogrenci_id, sinif_id) VALUES (?, ?)', yeni.id, v.sinif_id);
+    return yeni;
+  });
   revalidatePath('/', 'layout');
   // Yeni öğrenciden sonra veli eklemeye geçilir.
   redirect(`/ogrenciler/${r.id}/veli?yeni=1`);

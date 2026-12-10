@@ -15,7 +15,8 @@ import { DURUMLAR, DURUM_BILGI, type Durum } from '@/lib/tipler';
 export default async function StudentDetailPage({ params }: PageProps<'/ogrenciler/[id]'>) {
   const k = await kullaniciGerekli();
   const o = ogrenci(Number((await params).id));
-  if (!o || !sinifaYetkili(k, o.sinif_id)) notFound();
+  // Yönetici her öğrenciyi (arşivdekiler dahil) görür; öğretmen yalnızca aktif dönemdeki kendi sınıfını.
+  if (!o || (k.rol !== 'yonetici' && !sinifaYetkili(k, o.sinif_id))) notFound();
   const yonetici = k.rol === 'yonetici';
   const veliler = ogrenciVelileri(o.id);
   const sayilar = devamsizlikSayilari(o.id);

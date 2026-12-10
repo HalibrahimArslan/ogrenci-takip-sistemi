@@ -4,14 +4,15 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { bir, calistir } from '../db';
 import { kullaniciGerekli } from '../oturum';
+import { aktifSinifMi } from '../sorgular';
 import { bugun, gecerliTarih } from '../tarih';
 import { formDegerleri, type FormDurumu } from '../tipler';
 
 const metin = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 
 function duzenleyebilir(kullaniciId: number, yonetici: boolean, id: number) {
-  const d = bir<{ ogretmen_id: number }>('SELECT ogretmen_id FROM ders_kayitlari WHERE id = ?', id);
-  return !!d && (yonetici || d.ogretmen_id === kullaniciId);
+  const d = bir<{ ogretmen_id: number; sinif_id: number }>('SELECT ogretmen_id, sinif_id FROM ders_kayitlari WHERE id = ?', id);
+  return !!d && aktifSinifMi(d.sinif_id) && (yonetici || d.ogretmen_id === kullaniciId);
 }
 
 export async function dersKaydet(id: number | null, _: FormDurumu, f: FormData): Promise<FormDurumu> {
@@ -28,7 +29,7 @@ export async function dersKaydet(id: number | null, _: FormDurumu, f: FormData):
   };
   const h: Record<string, string> = {};
   if (!gecerliTarih(v.tarih) || v.tarih > bugun()) h.tarih = 'Geçerli bir tarih seçin (ileri tarih olamaz).';
-  if (!bir('SELECT id FROM siniflar WHERE id = ?', v.sinif_id)) h.sinif_id = 'Sınıf seçin.';
+  if (!aktifSinifMi(v.sinif_id)) h.sinif_id = 'Sınıf seçin.';
   if (!bir('SELECT id FROM dersler WHERE id = ?', v.ders_id)) h.ders_id = 'Ders seçin.';
   if (v.ders_saati < 1 || v.ders_saati > 8) h.ders_saati = 'Ders saatini seçin.';
   if (!v.konu) h.konu = 'İşlenen konuyu girin.';

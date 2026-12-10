@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { calistir, islem } from '../db';
 import { kullaniciGerekli } from '../oturum';
-import { yetkiliSiniflar } from '../sorgular';
+import { aktifDonem, yetkiliSiniflar } from '../sorgular';
 import { formDegerleri, type FormDurumu } from '../tipler';
 
 export async function duyuruKaydet(_: FormDurumu, f: FormData): Promise<FormDurumu> {
@@ -25,7 +25,10 @@ export async function duyuruKaydet(_: FormDurumu, f: FormData): Promise<FormDuru
   if (Object.keys(h).length) return { hatalar: h, degerler: { ...formDegerleri(f), hedef: hedefler.join(',') } };
 
   const id = islem(() => {
-    const r = calistir('INSERT INTO duyurular (yazar_id, baslik, icerik, tum_kurum) VALUES (?, ?, ?, ?)', k.id, baslik, icerik, tumKurum ? 1 : 0);
+    const r = calistir(
+      'INSERT INTO duyurular (yazar_id, baslik, icerik, tum_kurum, donem_id) VALUES (?, ?, ?, ?, ?)',
+      k.id, baslik, icerik, tumKurum ? 1 : 0, aktifDonem().id,
+    );
     if (!tumKurum) for (const s of siniflar) calistir('INSERT INTO duyuru_siniflari (duyuru_id, sinif_id) VALUES (?, ?)', r.id, s);
     return r.id;
   });

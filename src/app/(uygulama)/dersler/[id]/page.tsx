@@ -6,7 +6,7 @@ import { Notice, PageHeader } from '@/components/ui';
 import { bir } from '@/lib/db';
 import { dersSil } from '@/lib/eylemler/ders';
 import { kullaniciGerekli } from '@/lib/oturum';
-import { dersler, siniflar } from '@/lib/sorgular';
+import { aktifSinifMi, dersler, siniflar } from '@/lib/sorgular';
 import { bugun } from '@/lib/tarih';
 import type { DersKaydi } from '@/lib/tipler';
 
@@ -16,7 +16,7 @@ export default async function LessonDetailPage({ params }: PageProps<'/dersler/[
   const k = await kullaniciGerekli();
   const kayit = bir<DersKaydi>('SELECT * FROM ders_kayitlari WHERE id = ?', Number((await params).id));
   if (!kayit) notFound();
-  const yetkili = k.rol === 'yonetici' || kayit.ogretmen_id === k.id;
+  const yetkili = aktifSinifMi(kayit.sinif_id) && (k.rol === 'yonetici' || kayit.ogretmen_id === k.id);
   const gecen = bir<{ konu: string }>(
     'SELECT konu FROM ders_kayitlari WHERE sinif_id = ? AND ders_id = ? AND (tarih < ? OR (tarih = ? AND ders_saati < ?)) ORDER BY tarih DESC, ders_saati DESC',
     kayit.sinif_id, kayit.ders_id, kayit.tarih, kayit.tarih, kayit.ders_saati,
@@ -36,7 +36,7 @@ export default async function LessonDetailPage({ params }: PageProps<'/dersler/[
       />
       {!yetkili ? (
         <div className="mb-3">
-          <Notice tone="warning">Bu kaydı yalnızca dersi giren öğretmen veya yönetici düzenleyebilir.</Notice>
+          <Notice tone="warning">Bu kaydı yalnızca dersi giren öğretmen veya yönetici, aktif dönemde düzenleyebilir.</Notice>
         </div>
       ) : null}
       <LessonForm lesson={kayit} classrooms={siniflar()} subjects={dersler()} today={bugun()} previousTopic={gecen} readOnly={!yetkili} />

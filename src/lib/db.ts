@@ -133,20 +133,71 @@ const GOCLER: string[] = [
   CREATE INDEX ix_yoklama_tarih ON yoklamalar(tarih);
   CREATE INDEX ix_ogrenci_sinif ON ogrenciler(sinif_id);
   `,
+  // 2: Dönemler. Sınıflar döneme bağlanır; öğrencinin hangi dönemde hangi sınıfta olduğu sinif_kayitlari'nda.
+  // Mevcut veriler "Mevcut dönem" adlı aktif döneme bağlanır.
+  `
+  CREATE TABLE donemler (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ad TEXT NOT NULL,
+    baslangic TEXT NOT NULL,
+    bitis TEXT NOT NULL,
+    durum TEXT NOT NULL CHECK (durum IN ('aktif','arsiv')),
+    olusturma TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+  );
+  CREATE UNIQUE INDEX ix_tek_aktif_donem ON donemler(durum) WHERE durum = 'aktif';
+  INSERT INTO donemler (ad, baslangic, bitis, durum)
+    VALUES ('Mevcut dönem', date('now','localtime','start of month'), date('now','localtime','start of month','+10 months','-1 day'), 'aktif');
+
+  CREATE TABLE siniflar_yeni (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    donem_id INTEGER NOT NULL REFERENCES donemler(id),
+    ad TEXT NOT NULL,
+    sinif_ogretmeni_id INTEGER REFERENCES kullanicilar(id) ON DELETE SET NULL,
+    kopya_kaynagi_id INTEGER,
+    UNIQUE (donem_id, ad)
+  );
+  INSERT INTO siniflar_yeni (id, donem_id, ad, sinif_ogretmeni_id)
+    SELECT id, (SELECT id FROM donemler WHERE durum = 'aktif'), ad, sinif_ogretmeni_id FROM siniflar;
+  DROP TABLE siniflar;
+  ALTER TABLE siniflar_yeni RENAME TO siniflar;
+  CREATE INDEX ix_sinif_donem ON siniflar(donem_id);
+
+  CREATE TABLE sinif_kayitlari (
+    ogrenci_id INTEGER NOT NULL REFERENCES ogrenciler(id) ON DELETE CASCADE,
+    sinif_id INTEGER NOT NULL REFERENCES siniflar(id) ON DELETE CASCADE,
+    baslangic TEXT NOT NULL DEFAULT (date('now','localtime')),
+    bitis TEXT,
+    ayrilma_nedeni TEXT CHECK (ayrilma_nedeni IN ('aktarildi','ayrildi','sinif_degisti')),
+    PRIMARY KEY (ogrenci_id, sinif_id)
+  );
+  INSERT INTO sinif_kayitlari (ogrenci_id, sinif_id) SELECT id, sinif_id FROM ogrenciler;
+
+  ALTER TABLE duyurular ADD COLUMN donem_id INTEGER REFERENCES donemler(id);
+  UPDATE duyurular SET donem_id = (SELECT id FROM donemler WHERE durum = 'aktif');
+  `,
 ];
 
 function gocUygula(d: DatabaseSync) {
   const { user_version: surum } = d.prepare('PRAGMA user_version').get() as { user_version: number };
-  for (let i = surum; i < GOCLER.length; i++) {
-    d.exec('BEGIN');
-    try {
-      d.exec(GOCLER[i]);
-      d.exec(`PRAGMA user_version = ${i + 1}`);
-      d.exec('COMMIT');
-    } catch (e) {
-      d.exec('ROLLBACK');
-      throw e;
+  if (surum >= GOCLER.length) return;
+  // Tablo yeniden kurulurken (DROP + RENAME) yabancı anahtar denetimi geçici olarak kapatılır.
+  d.exec('PRAGMA foreign_keys = OFF');
+  try {
+    for (let i = surum; i < GOCLER.length; i++) {
+      d.exec('BEGIN');
+      try {
+        d.exec(GOCLER[i]);
+        const hata = d.prepare('PRAGMA foreign_key_check').all();
+        if (hata.length) throw new Error(`Geçiş ${i + 1} yabancı anahtar hatası bıraktı.`);
+        d.exec(`PRAGMA user_version = ${i + 1}`);
+        d.exec('COMMIT');
+      } catch (e) {
+        d.exec('ROLLBACK');
+        throw e;
+      }
     }
+  } finally {
+    d.exec('PRAGMA foreign_keys = ON');
   }
 }
 
