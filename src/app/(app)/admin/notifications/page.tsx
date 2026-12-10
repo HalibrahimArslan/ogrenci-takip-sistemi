@@ -27,7 +27,7 @@ export default async function NotificationHistoryPage({ searchParams }: PageProp
     <div>
       <PageHeader title="Bildirim geçmişi" subtitle="Son 300 kayıt" backHref="/admin" />
       <div className="mb-3">
-        <Notice>SMS bağlantısıyla açılan mesajların iletildiği doğrulanamaz. WhatsApp kayıtları Meta&apos;nın kabul yanıtını gösterir.</Notice>
+        <Notice>SMS ile açılan mesajların veliye ulaşıp ulaşmadığı bilinemez; yalnızca mesajın açıldığı kaydedilir. WhatsApp ile gidenlerde gönderimin kabul edildiği görünür.</Notice>
       </div>
       <nav className="mb-3 flex flex-wrap gap-2" aria-label="Tür">
         {[{ k: undefined, ad: 'Tümü' }, ...(Object.keys(TURLER) as Tur[]).map((k) => ({ k, ad: TURLER[k] }))].map((x) => (

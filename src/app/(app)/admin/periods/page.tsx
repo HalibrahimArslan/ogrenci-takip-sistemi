@@ -19,7 +19,7 @@ export default async function PeriodsPage({ searchParams }: PageProps<'/admin/pe
         subtitle="Sınıflar, yoklama, ders kayıtları ve duyurular aktif döneme bağlıdır."
         backHref="/admin"
         trailing={
-          <Link href="/admin/periods/yeni" className="btn-primary">
+          <Link href="/admin/periods/new" className="btn-primary">
             <Icon name="plus" /> <span className="hidden sm:inline">Yeni döneme geç</span>
           </Link>
         }

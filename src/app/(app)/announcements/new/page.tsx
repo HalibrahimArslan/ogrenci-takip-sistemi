@@ -10,7 +10,7 @@ export default async function NewAnnouncementPage() {
   const k = await kullaniciGerekli();
   const s = yetkiliSiniflar(k);
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title="Yeni duyuru" backHref="/announcements" />
       {s.length === 0 && k.rol !== 'yonetici' ? (
         <EmptyState message="Size atanmış sınıf yok. Kurum yöneticinize başvurun." />

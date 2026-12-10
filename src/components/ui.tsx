@@ -1,6 +1,7 @@
 // Shared presentational primitives. Usable from Server and Client Components (no state).
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
+import type { FieldMetadata } from '@conform-to/react';
 
 // ---------- Icons (stroke SVG) ----------
 
@@ -14,6 +15,7 @@ const ICON_PATHS = {
   chevronLeft: 'm15 18-6-6 6-6',
   chevronRight: 'm9 18 6-6-6-6',
   chevronDown: 'm6 9 6 6 6-6',
+  calendar: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2',
   plus: 'M12 5v14M5 12h14',
   phone:
     'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z',
@@ -138,6 +140,23 @@ export function EmptyState({ message, icon = 'inbox', action }: { message: strin
 }
 
 // ---------- Form fields ----------
+// Every field accepts either plain props (name, error, defaultValue) or a Conform `field` (see the form-handling skill).
+// With `field`, name, id, default value and the first error come from Conform; explicit props still win.
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type ConformField = FieldMetadata<any, any, string[]>;
+
+function fromField(field: ConformField | undefined) {
+  if (!field) return {};
+  const initial = field.initialValue;
+  return {
+    name: field.name,
+    id: field.id,
+    form: field.formId,
+    error: field.errors?.[0],
+    defaultValue: typeof initial === 'string' ? initial : undefined,
+  };
+}
 
 export function FieldError({ id, children }: { id?: string; children?: ReactNode }) {
   if (!children) return null;
@@ -149,9 +168,10 @@ export function FieldError({ id, children }: { id?: string; children?: ReactNode
   );
 }
 
-type TextFieldProps = { label: string; name: string; error?: string; hint?: string } & Omit<ComponentProps<'input'>, 'name'>;
+type TextFieldProps = { label: string; name?: string; error?: string; hint?: string; field?: ConformField } & Omit<ComponentProps<'input'>, 'name'>;
 
-export function TextField({ label, name, error, hint, id, className = '', ...props }: TextFieldProps) {
+export function TextField({ label, field, className = '', ...rest }: TextFieldProps) {
+  const { name = '', error, hint, id, ...props } = { ...fromField(field), ...stripUndefined(rest) };
   const fieldId = id ?? `field-${name}`;
   return (
     <div className={className}>
@@ -159,6 +179,7 @@ export function TextField({ label, name, error, hint, id, className = '', ...pro
         {label}
       </label>
       <input
+        key={field?.key}
         id={fieldId}
         name={name}
         className="field"
@@ -171,17 +192,27 @@ export function TextField({ label, name, error, hint, id, className = '', ...pro
   );
 }
 
-type TextAreaProps = { label: string; name: string; error?: string; hint?: ReactNode } & Omit<ComponentProps<'textarea'>, 'name'>;
+type TextAreaProps = { label: string; name?: string; error?: string; hint?: ReactNode; field?: ConformField } & Omit<ComponentProps<'textarea'>, 'name'>;
 
-export function TextArea({ label, name, error, hint, id, rows = 4, ...props }: TextAreaProps) {
+export function TextArea({ label, field, rows = 4, ...rest }: TextAreaProps) {
+  const { name = '', error, hint, id, ...props } = { ...fromField(field), ...stripUndefined(rest) };
   const fieldId = id ?? `field-${name}`;
   return (
     <div>
       <label htmlFor={fieldId} className="field-label">
         {label}
       </label>
-      <textarea id={fieldId} name={name} rows={rows} className="field resize-y" aria-invalid={error ? true : undefined} {...props} />
-      {error ? <FieldError>{error}</FieldError> : hint ? <div className="mt-1.5 text-xs text-muted">{hint}</div> : null}
+      <textarea
+        key={field?.key}
+        id={fieldId}
+        name={name}
+        rows={rows}
+        className="field resize-y"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${fieldId}-error` : undefined}
+        {...props}
+      />
+      {error ? <FieldError id={`${fieldId}-error`}>{error}</FieldError> : hint ? <div className="mt-1.5 text-xs text-muted">{hint}</div> : null}
     </div>
   );
 }
@@ -189,40 +220,57 @@ export function TextArea({ label, name, error, hint, id, rows = 4, ...props }: T
 /** Chip-style choice (radio or checkbox). Works without JavaScript. */
 export function ChipGroup({
   label,
-  name,
+  field,
+  name = field?.name ?? '',
   options,
-  selected,
+  selected = field?.initialValue as (string | number)[] | string | number | null | undefined,
   multiple,
-  error,
+  error = field?.errors?.[0],
 }: {
   label: string;
-  name: string;
+  name?: string;
   options: { label: string; value: string | number }[];
   selected?: (string | number)[] | string | number | null;
   multiple?: boolean;
   error?: string;
+  field?: ConformField;
 }) {
+  const errorId = field ? field.errorId : `field-${name}-error`;
   const isSelected = (v: string | number) => (Array.isArray(selected) ? selected.map(String).includes(String(v)) : String(selected) === String(v));
   return (
-    <fieldset>
+    <fieldset aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}>
       <legend className="field-label">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
-          <label key={String(o.value)} className={`chip ${error ? 'border-absent' : ''}`}>
-            <input type={multiple ? 'checkbox' : 'radio'} name={name} value={o.value} defaultChecked={isSelected(o.value)} className="sr-only" />
+          <label key={`${field?.key ?? ''}-${o.value}`} className={`chip ${error ? 'border-absent' : ''}`}>
+            <input
+              type={multiple ? 'checkbox' : 'radio'}
+              name={name}
+              value={o.value}
+              defaultChecked={isSelected(o.value)}
+              form={field?.formId}
+              className="sr-only"
+            />
             {o.label}
           </label>
         ))}
       </div>
-      <FieldError>{error}</FieldError>
+      <FieldError id={errorId}>{error}</FieldError>
     </fieldset>
   );
+}
+
+/** Drops undefined props so they do not override values taken from a Conform field. */
+function stripUndefined<T extends object>(o: T): Partial<T> {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
 
 /** Sticky save bar under a form (within thumb reach on phones). */
 export function StickyActionBar({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-6 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur md:bottom-4 md:mx-0 md:flex md:justify-end md:rounded-card md:border md:px-4 md:shadow-[0_4px_16px_rgba(17,24,39,0.08)] [&>*]:w-full md:[&>*]:w-auto md:[&>*]:min-w-56">
+    // Phones: sticky above the tab bar, within thumb reach. Tablet/desktop: a plain right-aligned row after the form,
+    // so it never floats over fields.
+    <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-6 border-t border-line bg-white/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:flex md:justify-end md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none [&>*]:w-full md:[&>*]:w-auto md:[&>*]:min-w-56">
       {children}
     </div>
   );

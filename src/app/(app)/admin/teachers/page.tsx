@@ -15,7 +15,7 @@ export default async function TeachersPage() {
         title="Öğretmenler"
         backHref="/admin"
         trailing={
-          <Link href="/admin/teachers/yeni" className="btn-primary">
+          <Link href="/admin/teachers/new" className="btn-primary">
             <Icon name="plus" /> <span className="hidden sm:inline">Öğretmen ekle</span>
           </Link>
         }

@@ -8,7 +8,7 @@ export const metadata = { title: 'Kurum ayarları' };
 export default async function InstitutionSettingsPage() {
   await yoneticiGerekli();
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title="Kurum ayarları" backHref="/admin" />
       <Card className="p-4">
         <InstitutionNameForm name={kurumAdi() ?? ''} />
@@ -18,14 +18,14 @@ export default async function InstitutionSettingsPage() {
         <Notice tone="success">WhatsApp Business bağlı. Bildirimler onaylı şablonlarla otomatik gönderilir.</Notice>
       ) : (
         <Notice tone="warning">
-          WhatsApp Business ayarlı değil; bildirimler telefonun mesaj uygulaması açılarak gönderilir. Otomatik gönderim için sunucudaki .env dosyasına WhatsApp
-          bilgilerini girin (kurulum: docs/WHATSAPP.md).
+          WhatsApp bağlı değil. Veli mesajları telefonunuzun mesaj uygulaması açılarak gönderilir. Mesajların otomatik gitmesini istiyorsanız
+          WhatsApp kurulumu için teknik destek alın.
         </Notice>
       )}
       <Section title="KVKK" />
       <Notice>
-        TC kimlik no, adres ve aile durumu kişisel veridir; yalnızca yöneticiler görür. Veritabanı dosyasının (data/ogrenci-takip.db) düzenli yedeğini alın ve sunucuya
-        erişimi sınırlayın.
+        TC kimlik no, adres ve aile durumu kişisel veridir; yalnızca yöneticiler görür. Kayıtların düzenli yedeğinin alındığından ve uygulamanın
+        kurulu olduğu bilgisayara yalnızca yetkili kişilerin eriştiğinden emin olun.
       </Notice>
     </div>
   );

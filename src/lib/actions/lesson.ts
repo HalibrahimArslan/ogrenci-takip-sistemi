@@ -5,41 +5,30 @@ import { redirect } from 'next/navigation';
 import { bir, calistir } from '../db';
 import { kullaniciGerekli } from '../session';
 import { aktifSinifMi } from '../queries';
-import { bugun, gecerliTarih } from '../date';
-import { formDegerleri, type FormDurumu } from '../types';
-
-const metin = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
+import { bugun } from '../date';
+import { parseWithZod } from '@conform-to/zod/v4';
+import type { SubmissionResult } from '@conform-to/react';
+import { dersKaydiSemasi } from '../schemas';
 
 function duzenleyebilir(kullaniciId: number, yonetici: boolean, id: number) {
   const d = bir<{ ogretmen_id: number; sinif_id: number }>('SELECT ogretmen_id, sinif_id FROM ders_kayitlari WHERE id = ?', id);
   return !!d && aktifSinifMi(d.sinif_id) && (yonetici || d.ogretmen_id === kullaniciId);
 }
 
-export async function dersKaydet(id: number | null, _: FormDurumu, f: FormData): Promise<FormDurumu> {
+export async function dersKaydet(id: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
   const k = await kullaniciGerekli();
-  if (id && !duzenleyebilir(k.id, k.rol === 'yonetici', id)) return { mesaj: 'Bu kaydı yalnızca dersi giren öğretmen veya yönetici düzenleyebilir.' };
-  const v = {
-    tarih: metin(f, 'tarih'),
-    sinif_id: Number(f.get('sinif_id')) || 0,
-    ders_id: Number(f.get('ders_id')) || 0,
-    ders_saati: Number(f.get('ders_saati')) || 0,
-    konu: metin(f, 'konu'),
-    aciklama: metin(f, 'aciklama'),
-    odev: metin(f, 'odev'),
-  };
-  const h: Record<string, string> = {};
-  if (!gecerliTarih(v.tarih) || v.tarih > bugun()) h.tarih = 'Geçerli bir tarih seçin (ileri tarih olamaz).';
-  if (!aktifSinifMi(v.sinif_id)) h.sinif_id = 'Sınıf seçin.';
-  if (!bir('SELECT id FROM dersler WHERE id = ?', v.ders_id)) h.ders_id = 'Ders seçin.';
-  if (v.ders_saati < 1 || v.ders_saati > 8) h.ders_saati = 'Ders saatini seçin.';
-  if (!v.konu) h.konu = 'İşlenen konuyu girin.';
-  else if (v.konu.length > 120) h.konu = 'En fazla 120 karakter.';
-  if (v.aciklama.length > 1000) h.aciklama = 'En fazla 1000 karakter.';
-  if (v.odev.length > 500) h.odev = 'En fazla 500 karakter.';
-  if (!h.ders_saati && !h.tarih && bir('SELECT id FROM ders_kayitlari WHERE sinif_id = ? AND tarih = ? AND ders_saati = ? AND id != ?', v.sinif_id, v.tarih, v.ders_saati, id ?? 0)) {
-    h.ders_saati = 'Bu sınıfın bu ders saati için kayıt zaten var.';
+  const sonuc = parseWithZod(f, { schema: dersKaydiSemasi });
+  if (sonuc.status !== 'success') return sonuc.reply();
+  if (id && !duzenleyebilir(k.id, k.rol === 'yonetici', id)) return sonuc.reply({ formErrors: ['Bu kaydı yalnızca dersi giren öğretmen veya yönetici düzenleyebilir.'] });
+  const v = sonuc.value;
+  const fieldErrors: Record<string, string[]> = {};
+  if (v.tarih > bugun()) fieldErrors.tarih = ['Geçerli bir tarih seçin (ileri tarih olamaz).'];
+  if (!aktifSinifMi(v.sinif_id)) fieldErrors.sinif_id = ['Sınıf seçin.'];
+  if (!bir('SELECT id FROM dersler WHERE id = ?', v.ders_id)) fieldErrors.ders_id = ['Ders seçin.'];
+  if (!fieldErrors.ders_saati && !fieldErrors.tarih && bir('SELECT id FROM ders_kayitlari WHERE sinif_id = ? AND tarih = ? AND ders_saati = ? AND id != ?', v.sinif_id, v.tarih, v.ders_saati, id ?? 0)) {
+    fieldErrors.ders_saati = ['Bu sınıfın bu ders saati için kayıt zaten var.'];
   }
-  if (Object.keys(h).length) return { hatalar: h, degerler: formDegerleri(f) };
+  if (Object.keys(fieldErrors).length) return sonuc.reply({ fieldErrors });
 
   const deg = [v.sinif_id, v.ders_id, v.tarih, v.ders_saati, v.konu, v.aciklama || null, v.odev || null] as const;
   let kayitId = id;
@@ -50,7 +39,7 @@ export async function dersKaydet(id: number | null, _: FormDurumu, f: FormData):
   }
   revalidatePath('/', 'layout');
   // Ödev girildiyse ve kullanıcı istediyse velilere bildirim ekranına geç.
-  if (v.odev && f.get('odev_bildir') === 'on') redirect(`/notify/bulk?ders=${kayitId}`);
+  if (v.odev && v.odev_bildir) redirect(`/notify/bulk?ders=${kayitId}`);
   redirect('/lessons');
 }
 

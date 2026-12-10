@@ -22,7 +22,7 @@ export default async function LessonDetailPage({ params }: PageProps<'/lessons/[
     kayit.sinif_id, kayit.ders_id, kayit.tarih, kayit.tarih, kayit.ders_saati,
   )?.konu;
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader
         title="Ders kaydı"
         backHref="/lessons"

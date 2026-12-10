@@ -12,7 +12,7 @@ export default async function EditTeacherPage({ params }: PageProps<'/admin/teac
   const k = kullanicilar().find((x) => x.id === id);
   if (!k) notFound();
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title={`${k.ad} ${k.soyad}`} subtitle={k.rol === 'yonetici' ? 'Yönetici' : 'Öğretmen'} backHref="/admin/teachers" />
       <UserForm user={k} isSelf={k.id === ben.id} />
     </div>

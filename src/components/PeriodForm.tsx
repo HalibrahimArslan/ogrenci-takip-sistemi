@@ -1,22 +1,33 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useForm } from '@conform-to/react';
+import { parseWithZod } from '@conform-to/zod/v4';
 import { donemGuncelle } from '@/lib/actions/period';
+import { donemSemasi } from '@/lib/schemas';
+import { DateField } from './DateField';
 import { SubmitButton } from './SubmitButton';
-import { Notice, TextField } from './ui';
+import { FieldError, Notice, TextField } from './ui';
 
 /** Edits the active period's name and dates. */
 export function PeriodForm({ period }: { period: { ad: string; baslangic: string; bitis: string } }) {
-  const [d, action] = useActionState(donemGuncelle, {});
-  const h = d.hatalar ?? {};
+  const [lastResult, action] = useActionState(donemGuncelle, undefined);
+  const [form, fields] = useForm({
+    lastResult,
+    defaultValue: period,
+    onValidate: ({ formData }) => parseWithZod(formData, { schema: donemSemasi }),
+    shouldValidate: 'onBlur',
+    shouldRevalidate: 'onInput',
+  });
   return (
-    <form action={action} className="space-y-4" noValidate>
-      <TextField label="Dönem adı" name="ad" defaultValue={d.degerler?.ad ?? period.ad} error={h.ad} placeholder="2026-2027" maxLength={60} />
+    <form id={form.id} action={action} onSubmit={form.onSubmit} className="space-y-4" noValidate>
+      <TextField label="Dönem adı" field={fields.ad} placeholder="örn. 2026-2027" maxLength={60} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Başlangıç" name="baslangic" type="date" defaultValue={d.degerler?.baslangic ?? period.baslangic} error={h.baslangic} />
-        <TextField label="Bitiş" name="bitis" type="date" defaultValue={d.degerler?.bitis ?? period.bitis} error={h.bitis} />
+        <DateField label="Başlangıç" field={fields.baslangic} />
+        <DateField label="Bitiş" field={fields.bitis} min={fields.baslangic.value} />
       </div>
-      {d.tamam ? <Notice tone="success">{d.mesaj}</Notice> : null}
+      <FieldError id={form.errorId}>{form.errors?.[0]}</FieldError>
+      {lastResult?.status === 'success' ? <Notice tone="success">Dönem bilgileri kaydedildi.</Notice> : null}
       <SubmitButton>Kaydet</SubmitButton>
     </form>
   );

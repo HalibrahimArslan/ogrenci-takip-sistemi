@@ -10,7 +10,7 @@ export default async function NewLessonPage() {
   const k = await kullaniciGerekli();
   const d = dersler();
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title="Yeni ders kaydı" backHref="/lessons" />
       {d.length === 0 ? (
         <EmptyState

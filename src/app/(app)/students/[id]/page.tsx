@@ -5,7 +5,7 @@ import { ConfirmButton } from '@/components/ConfirmButton';
 import { Section, Icon, Card, Badge, PageHeader, ListRow } from '@/components/ui';
 import { hepsi } from '@/lib/db';
 import { maskeAdres, maskeTc, telefonBicim } from '@/lib/validation';
-import { ogrenciAktiflik, veliKaldir } from '@/lib/actions/student';
+import { ogrenciAktiflik } from '@/lib/actions/student';
 import { kullaniciGerekli } from '@/lib/session';
 import { devamsizlikSayilari, ogrenci, ogrenciVelileri, sinifaYetkili } from '@/lib/queries';
 import { uluslararasi } from '@/lib/sms';
@@ -38,7 +38,7 @@ export default async function StudentDetailPage({ params }: PageProps<'/students
         backHref="/students"
         trailing={
           yonetici ? (
-            <Link href={`/students/${o.id}/duzenle`} className="btn-text">
+            <Link href={`/students/${o.id}/edit`} className="btn-text">
               Düzenle
             </Link>
           ) : undefined
@@ -76,7 +76,7 @@ export default async function StudentDetailPage({ params }: PageProps<'/students
         title="Veliler"
         trailing={
           yonetici ? (
-            <Link href={`/students/${o.id}/veli`} className="btn-text">
+            <Link href={`/students/${o.id}/guardian`} className="btn-text">
               + Veli ekle
             </Link>
           ) : undefined
@@ -89,7 +89,7 @@ export default async function StudentDetailPage({ params }: PageProps<'/students
           {veliler.map((v) => (
             <ListRow
               key={v.id}
-              href={yonetici ? `/students/${o.id}/veli?veli=${v.id}` : undefined}
+              href={yonetici ? `/students/${o.id}/guardian?veli=${v.id}` : undefined}
               title={`${v.ad} ${v.soyad} · ${v.yakinlik}`}
               subtitle={`${telefonBicim(v.telefon)} · ${v.sms_alsin ? 'Bildirim alır' : 'Bildirim almaz'}`}
               trailing={
@@ -100,16 +100,6 @@ export default async function StudentDetailPage({ params }: PageProps<'/students
                   <a href={`sms:${uluslararasi(v.telefon)}`} aria-label={`${v.ad} mesaj`} className="inline-flex size-11 items-center justify-center rounded-full text-primary hover:bg-primary-soft">
                     <Icon name="message" />
                   </a>
-                  {yonetici ? (
-                    <ConfirmButton
-                      action={veliKaldir.bind(null, o.id, v.id)}
-                      question={`${v.ad} ${v.soyad} bu öğrenciden kaldırılsın mı?`}
-                      ariaLabel={`${v.ad} kaldır`}
-                      className="inline-flex size-11 items-center justify-center rounded-full text-absent hover:bg-absent-soft"
-                    >
-                      ✕
-                    </ConfirmButton>
-                  ) : null}
                 </>
               }
             />

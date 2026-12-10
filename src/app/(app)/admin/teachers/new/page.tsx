@@ -7,7 +7,7 @@ export const metadata = { title: 'Yeni öğretmen' };
 export default async function NewTeacherPage() {
   await yoneticiGerekli();
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title="Yeni öğretmen" backHref="/admin/teachers" />
       <div className="mb-3">
         <Notice>Öğretmen bu kullanıcı adı ve şifreyle kendi telefonundan veya bilgisayarından giriş yapar.</Notice>

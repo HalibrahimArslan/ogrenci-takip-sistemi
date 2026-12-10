@@ -74,20 +74,3 @@ export interface DersKaydi {
 export const ANNE_BABA_DURUMLARI = ['Birlikte', 'Ayrı / Boşanmış', 'Anne vefat', 'Baba vefat', 'İkisi de vefat'];
 export const YAKINLIKLAR = ['Anne', 'Baba', 'Vasi', 'Diğer'];
 
-/** Form eylemlerinin döndürdüğü durum. */
-export interface FormDurumu {
-  hatalar?: Record<string, string>;
-  /** Hata durumunda girilen değerler; React form gönderiminden sonra alanları sıfırladığı için geri doldurulur. */
-  degerler?: Record<string, string>;
-  mesaj?: string;
-  tamam?: boolean;
-}
-
-/** Formdaki metin değerleri (şifre alanları hariç). */
-export function formDegerleri(f: FormData): Record<string, string> {
-  const d: Record<string, string> = {};
-  f.forEach((v, k) => {
-    if (typeof v === 'string' && !/sifre|eski|yeni|tekrar/.test(k) && !k.startsWith('$')) d[k] = v;
-  });
-  return d;
-}

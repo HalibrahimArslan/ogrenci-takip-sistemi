@@ -1,28 +1,38 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useForm } from '@conform-to/react';
+import { parseWithZod } from '@conform-to/zod/v4';
 import { SubmitButton } from '@/components/SubmitButton';
-import { TextField, Card } from '@/components/ui';
+import { FieldError, TextField, Card } from '@/components/ui';
+import { kurulumSemasi } from '@/lib/schemas';
 import { kurulumYap } from '@/lib/actions/session';
 
 export function SetupForm() {
-  const [d, eylem] = useActionState(kurulumYap, {});
-  const h = d.hatalar ?? {};
+  const [lastResult, action] = useActionState(kurulumYap, undefined);
+  const [form, fields] = useForm({
+    lastResult,
+    defaultValue: { kurum: '', ad: '', soyad: '', kadi: '', sifre: '', sifre2: '' },
+    onValidate: ({ formData }) => parseWithZod(formData, { schema: kurulumSemasi }),
+    shouldValidate: 'onBlur',
+    shouldRevalidate: 'onInput',
+  });
   return (
-    <form action={eylem} className="space-y-4">
+    <form id={form.id} action={action} onSubmit={form.onSubmit} className="space-y-4" noValidate>
       <Card className="p-4">
-        <TextField label="Kurum adı" name="kurum" defaultValue={d.degerler?.kurum} error={h.kurum} placeholder="Başarı Dershanesi" hint="Dershanenizin adı. Veli mesajlarının sonuna eklenir." required />
+        <TextField label="Kurum adı" field={fields.kurum} placeholder="örn. Başarı Dershanesi" hint="Dershanenizin adı. Veli mesajlarının sonuna eklenir." />
       </Card>
       <Card className="space-y-4 p-4">
         <h2 className="text-lg font-semibold">Yönetici hesabı</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Ad" name="ad" defaultValue={d.degerler?.ad} error={h.ad} autoComplete="given-name" required />
-          <TextField label="Soyad" name="soyad" defaultValue={d.degerler?.soyad} error={h.soyad} autoComplete="family-name" required />
+          <TextField label="Ad" field={fields.ad} autoComplete="given-name" />
+          <TextField label="Soyad" field={fields.soyad} autoComplete="family-name" />
         </div>
-        <TextField label="Kullanıcı adı" name="kadi" defaultValue={d.degerler?.kadi} error={h.kadi} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" placeholder="ayse.yilmaz" required />
-        <TextField label="Şifre" name="sifre" type="password" error={h.sifre} hint="En az 8 karakter" autoComplete="new-password" required />
-        <TextField label="Şifre (tekrar)" name="sifre2" type="password" error={h.sifre2} autoComplete="new-password" required />
+        <TextField label="Kullanıcı adı" field={fields.kadi} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" placeholder="örn. ayse.yilmaz" />
+        <TextField label="Şifre" field={fields.sifre} type="password" hint="En az 8 karakter" autoComplete="new-password" />
+        <TextField label="Şifre (tekrar)" field={fields.sifre2} type="password" autoComplete="new-password" />
       </Card>
+      <FieldError id={form.errorId}>{form.errors?.[0]}</FieldError>
       <SubmitButton className="w-full">Kurulumu tamamla</SubmitButton>
     </form>
   );

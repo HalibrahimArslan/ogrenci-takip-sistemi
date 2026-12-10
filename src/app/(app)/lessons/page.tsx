@@ -37,7 +37,7 @@ export default async function LessonsPage({ searchParams }: PageProps<'/lessons'
               </option>
             ))}
           </select>
-          <button className="btn-secondary">Göster</button>
+          <button className="btn-secondary">Uygula</button>
         </form>
       ) : null}
       {liste.length === 0 ? (

@@ -29,6 +29,7 @@
 ## Skill'ler
 
 - `component-naming` – bileşen adlandırma kuralları (zorunlu).
+- `form-handling` – formlar Conform + Zod + Server Actions ile yazılır (zorunlu).
 - `mobile-designer` – telefon öncelikli ekran tasarımı.
 - `impeccable`, `web-design-guidelines` – arayüz kalitesi ve erişilebilirlik incelemesi.
 - `vercel-react-best-practices`, `vercel-composition-patterns` – React/Next.js performans ve bileşen yapısı.

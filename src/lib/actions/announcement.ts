@@ -5,24 +5,20 @@ import { redirect } from 'next/navigation';
 import { calistir, islem } from '../db';
 import { kullaniciGerekli } from '../session';
 import { aktifDonem, yetkiliSiniflar } from '../queries';
-import { formDegerleri, type FormDurumu } from '../types';
+import { parseWithZod } from '@conform-to/zod/v4';
+import type { SubmissionResult } from '@conform-to/react';
+import { duyuruSemasi } from '../schemas';
 
-export async function duyuruKaydet(_: FormDurumu, f: FormData): Promise<FormDurumu> {
+export async function duyuruKaydet(_: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
   const k = await kullaniciGerekli();
-  const baslik = String(f.get('baslik') ?? '').trim();
-  const icerik = String(f.get('icerik') ?? '').trim();
-  const hedefler = f.getAll('hedef').map(String);
+  const sonuc = parseWithZod(f, { schema: duyuruSemasi });
+  if (sonuc.status !== 'success') return sonuc.reply();
+  const { baslik, icerik, hedef: hedefler } = sonuc.value;
   const tumKurum = k.rol === 'yonetici' && hedefler.includes('tum');
   const izinli = new Set(yetkiliSiniflar(k).map((s) => s.id));
   const siniflar = hedefler.map(Number).filter((id) => izinli.has(id));
 
-  const h: Record<string, string> = {};
-  if (!baslik) h.baslik = 'Başlık girin.';
-  else if (baslik.length > 80) h.baslik = 'En fazla 80 karakter.';
-  if (!icerik) h.icerik = 'Mesaj girin.';
-  else if (icerik.length > 1000) h.icerik = 'En fazla 1000 karakter.';
-  if (!tumKurum && siniflar.length === 0) h.hedef = 'En az bir sınıf seçin.';
-  if (Object.keys(h).length) return { hatalar: h, degerler: { ...formDegerleri(f), hedef: hedefler.join(',') } };
+  if (!tumKurum && siniflar.length === 0) return sonuc.reply({ fieldErrors: { hedef: ['En az bir sınıf seçin.'] } });
 
   const id = islem(() => {
     const r = calistir(

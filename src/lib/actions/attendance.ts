@@ -6,14 +6,19 @@ import { calistir, islem } from '../db';
 import { kullaniciGerekli } from '../session';
 import { aktifSinifMi, sinifaYetkili, sinifOgrencileri } from '../queries';
 import { bugun, gecerliTarih, gunEkle } from '../date';
-import { DURUMLAR, type Durum, type FormDurumu } from '../types';
+import { DURUMLAR, type Durum } from '../types';
+import { parseWithZod } from '@conform-to/zod/v4';
+import type { SubmissionResult } from '@conform-to/react';
+import { yoklamaSemasi } from '../schemas';
 
-export async function yoklamaKaydet(sinifId: number, tarih: string, _: FormDurumu, f: FormData): Promise<FormDurumu> {
+export async function yoklamaKaydet(sinifId: number, tarih: string, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
   const k = await kullaniciGerekli();
-  if (!sinifaYetkili(k, sinifId)) return { mesaj: 'Bu sınıfın yoklamasını yalnızca sınıf öğretmeni veya yönetici alabilir.' };
-  if (!aktifSinifMi(sinifId)) return { mesaj: 'Arşivdeki dönemin sınıflarına yoklama girilemez.' };
+  const sonuc = parseWithZod(f, { schema: yoklamaSemasi });
+  if (!sinifaYetkili(k, sinifId)) return sonuc.reply({ formErrors: ['Bu sınıfın yoklamasını yalnızca sınıf öğretmeni veya yönetici alabilir.'] });
+  if (!aktifSinifMi(sinifId)) return sonuc.reply({ formErrors: ['Arşivdeki dönemin sınıflarına yoklama girilemez.'] });
   const enEski = k.rol === 'yonetici' ? gunEkle(bugun(), -30) : bugun();
-  if (!gecerliTarih(tarih) || tarih > bugun() || tarih < enEski) return { mesaj: 'Bu tarih için yoklama alınamaz.' };
+  if (!gecerliTarih(tarih) || tarih > bugun() || tarih < enEski) return sonuc.reply({ formErrors: ['Bu tarih için yoklama alınamaz.'] });
+  if (sonuc.status !== 'success') return sonuc.reply();
 
   const ogrenciler = sinifOgrencileri(sinifId);
   let gelmeyen = 0;

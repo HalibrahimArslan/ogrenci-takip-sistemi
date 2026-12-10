@@ -51,7 +51,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
             Ara
           </label>
           <input id="q" name="q" defaultValue={q} className="field" placeholder={yonetici ? 'Ad, soyad, no veya TC son 4 hane' : 'Ad, soyad veya öğrenci no'} />
-          <button className="btn-secondary md:hidden">Ara</button>
+          <button className="btn-secondary md:hidden">Uygula</button>
         </div>
         {siniflar.length > 1 || yonetici ? (
           <div className="flex flex-wrap gap-2 md:flex-nowrap">
@@ -73,7 +73,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
             ) : null}
           </div>
         ) : null}
-        <button className="btn-secondary hidden md:inline-flex">Ara</button>
+        <button className="btn-secondary hidden md:inline-flex">Uygula</button>
       </form>
 
       {siniflar.length === 0 ? (

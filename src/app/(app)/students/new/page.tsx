@@ -9,7 +9,7 @@ export default async function NewStudentPage() {
   await yoneticiGerekli();
   const s = siniflar();
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title="Yeni öğrenci" backHref="/students" />
       {s.length ? <StudentForm classrooms={s} /> : <EmptyState message="Önce bir sınıf ekleyin." action={{ label: 'Sınıf ekle', href: '/admin/classes' }} />}
     </div>

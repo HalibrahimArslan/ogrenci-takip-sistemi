@@ -1,53 +1,67 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useForm } from '@conform-to/react';
+import { parseWithZod } from '@conform-to/zod/v4';
 import { telefonBicim } from '@/lib/validation';
 import { kullaniciKaydet } from '@/lib/actions/institution';
+import { kullaniciSemasi } from '@/lib/schemas';
 import type { Kullanici } from '@/lib/types';
 import { SubmitButton } from './SubmitButton';
-import { ChipGroup, Card, StickyActionBar, TextField } from './ui';
+import { FieldError, ChipGroup, Card, StickyActionBar, TextField } from './ui';
 
 export function UserForm({ user, isSelf }: { user?: Kullanici; isSelf: boolean }) {
-  const [d, eylem] = useActionState(kullaniciKaydet.bind(null, user?.id ?? null), {});
-  const h = d.hatalar ?? {};
-  const g = (k: 'ad' | 'soyad' | 'kadi' | 'telefon') =>
-    d.degerler?.[k] ?? (k === 'kadi' ? user?.kullanici_adi : k === 'telefon' ? (user?.telefon ? telefonBicim(user.telefon) : undefined) : user?.[k]);
+  const [lastResult, action] = useActionState(kullaniciKaydet.bind(null, user?.id ?? null), undefined);
+  const schema = kullaniciSemasi(user?.id ?? null, isSelf);
+  const [form, fields] = useForm({
+    lastResult,
+    defaultValue: {
+      ad: user?.ad ?? '',
+      soyad: user?.soyad ?? '',
+      kadi: user?.kullanici_adi ?? '',
+      telefon: user?.telefon ? telefonBicim(user.telefon) : '',
+      rol: user?.rol ?? 'ogretmen',
+      sifre: '',
+      aktif: user ? !!user.aktif : true,
+    },
+    onValidate: ({ formData }) => parseWithZod(formData, { schema }),
+    shouldValidate: 'onBlur',
+    shouldRevalidate: 'onInput',
+  });
   return (
-    <form action={eylem} className="space-y-4" noValidate>
+    <form id={form.id} action={action} onSubmit={form.onSubmit} className="space-y-4" noValidate>
       <Card className="space-y-4 p-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Ad" name="ad" defaultValue={g('ad')} error={h.ad} />
-          <TextField label="Soyad" name="soyad" defaultValue={g('soyad')} error={h.soyad} />
+          <TextField label="Ad" field={fields.ad} />
+          <TextField label="Soyad" field={fields.soyad} />
         </div>
-        <TextField label="Kullanıcı adı" name="kadi" defaultValue={g('kadi')} error={h.kadi} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" />
-        <TextField label="Cep telefonu (isteğe bağlı)" name="telefon" type="tel" defaultValue={g('telefon')} error={h.telefon} placeholder="05XX XXX XX XX" />
+        <TextField label="Kullanıcı adı" field={fields.kadi} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" />
+        <TextField label="Cep telefonu (isteğe bağlı)" field={fields.telefon} type="tel" placeholder="örn. 05XX XXX XX XX" />
         <TextField
           label={user ? 'Yeni şifre' : 'Şifre'}
-          name="sifre"
+          field={fields.sifre}
           type="text"
           autoComplete="new-password"
-          error={h.sifre}
           hint={user ? 'Boş bırakırsanız şifre değişmez.' : 'En az 8 karakter. Öğretmene iletin; Profil sayfasından değiştirebilir.'}
         />
         {!isSelf ? (
           <>
             <ChipGroup
               label="Rol"
-              name="rol"
+              field={fields.rol}
               options={[
                 { label: 'Öğretmen', value: 'ogretmen' },
                 { label: 'Yönetici', value: 'yonetici' },
               ]}
-              selected={d.degerler?.rol ?? user?.rol ?? 'ogretmen'}
-              error={h.rol}
             />
             <label className="flex min-h-12 cursor-pointer items-center justify-between">
               <span>Hesap aktif</span>
-              <input type="checkbox" name="aktif" defaultChecked={d.degerler ? d.degerler.aktif === 'on' : user ? !!user.aktif : true} className="size-6 accent-primary" />
+              <input key={fields.aktif.key} type="checkbox" name={fields.aktif.name} form={fields.aktif.formId} defaultChecked={!!fields.aktif.initialValue} className="size-6 accent-primary" />
             </label>
           </>
         ) : null}
       </Card>
+      <FieldError id={form.errorId}>{form.errors?.[0]}</FieldError>
       <StickyActionBar>
         <SubmitButton>Kaydet</SubmitButton>
       </StickyActionBar>

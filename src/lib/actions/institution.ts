@@ -3,22 +3,25 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { bir, calistir } from '../db';
-import { adHatasi, sadeceRakam, telefonHatasi } from '../validation';
 import { sifreHash, yoneticiGerekli } from '../session';
 import { aktifDonem, aktifSinifMi } from '../queries';
-import { formDegerleri, type FormDurumu, type Rol } from '../types';
+import { parseWithZod } from '@conform-to/zod/v4';
+import type { SubmissionResult } from '@conform-to/react';
+import type { Rol } from '../types';
+import { dersTanimSemasi, sinifSemasi } from '../schemas';
+import { kullaniciSemasi, kurumAdiSemasi } from '../schemas';
 
-const metin = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
-
-export async function sinifKaydet(id: number | null, _: FormDurumu, f: FormData): Promise<FormDurumu> {
+export async function sinifKaydet(id: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
   await yoneticiGerekli();
-  const ad = metin(f, 'ad').toLocaleUpperCase('tr');
-  const ogretmen = Number(f.get('ogretmen')) || null;
-  if (!ad) return { hatalar: { ad: 'Sınıf adını girin (örn. 7-A).' }, degerler: formDegerleri(f) };
-  if (ad.length > 20) return { hatalar: { ad: 'En fazla 20 karakter.' }, degerler: formDegerleri(f) };
+  const sonuc = parseWithZod(f, { schema: sinifSemasi });
+  if (sonuc.status !== 'success') return sonuc.reply();
+  const ad = sonuc.value.ad.toLocaleUpperCase('tr');
+  const ogretmen = sonuc.value.ogretmen ?? null;
+  if (id && !aktifSinifMi(id)) return sonuc.reply({ formErrors: ['Arşivdeki dönemin sınıfları değiştirilemez.'] });
   const donem = aktifDonem();
-  if (id && !aktifSinifMi(id)) return { mesaj: 'Arşivdeki dönemin sınıfları değiştirilemez.' };
-  if (bir('SELECT id FROM siniflar WHERE donem_id = ? AND ad = ? AND id != ?', donem.id, ad, id ?? 0)) return { hatalar: { ad: 'Bu dönemde bu adla bir sınıf var.' }, degerler: formDegerleri(f) };
+  if (bir('SELECT id FROM siniflar WHERE donem_id = ? AND ad = ? AND id != ?', donem.id, ad, id ?? 0)) {
+    return sonuc.reply({ fieldErrors: { ad: ['Bu dönemde bu adla bir sınıf var.'] } });
+  }
   if (id) calistir('UPDATE siniflar SET ad = ?, sinif_ogretmeni_id = ? WHERE id = ?', ad, ogretmen, id);
   else calistir('INSERT INTO siniflar (donem_id, ad, sinif_ogretmeni_id) VALUES (?, ?, ?)', donem.id, ad, ogretmen);
   revalidatePath('/', 'layout');
@@ -38,15 +41,15 @@ export async function sinifSil(id: number) {
 
 const ORNEK_DERSLER = ['Türkçe', 'Matematik', 'Fen Bilimleri', 'Sosyal Bilgiler', 'İngilizce', 'Fizik', 'Kimya', 'Biyoloji', 'Tarih', 'Coğrafya', 'Edebiyat', 'Geometri'];
 
-export async function dersEkle(_: FormDurumu, f: FormData): Promise<FormDurumu> {
+export async function dersEkle(_: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
   await yoneticiGerekli();
-  const ad = metin(f, 'ad');
-  if (!ad) return { hatalar: { ad: 'Ders adını girin.' } };
-  if (ad.length > 40) return { hatalar: { ad: 'En fazla 40 karakter.' }, degerler: { ad } };
-  if (bir('SELECT id FROM dersler WHERE lower(ad) = lower(?)', ad)) return { hatalar: { ad: 'Bu ders zaten var.' }, degerler: { ad } };
+  const sonuc = parseWithZod(f, { schema: dersTanimSemasi });
+  if (sonuc.status !== 'success') return sonuc.reply();
+  const { ad } = sonuc.value;
+  if (bir('SELECT id FROM dersler WHERE lower(ad) = lower(?)', ad)) return sonuc.reply({ fieldErrors: { ad: ['Bu ders zaten var.'] } });
   calistir('INSERT INTO dersler (ad) VALUES (?)', ad);
   revalidatePath('/', 'layout');
-  return { tamam: true };
+  return sonuc.reply({ resetForm: true });
 }
 
 export async function ornekDersleriEkle() {
@@ -62,29 +65,19 @@ export async function dersTanimSil(id: number) {
   revalidatePath('/', 'layout');
 }
 
-export async function kullaniciKaydet(id: number | null, _: FormDurumu, f: FormData): Promise<FormDurumu> {
+export async function kullaniciKaydet(id: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
   const ben = await yoneticiGerekli();
   const kendisi = id === ben.id;
+  const sonuc = parseWithZod(f, { schema: kullaniciSemasi(id, kendisi) });
+  if (sonuc.status !== 'success') return sonuc.reply();
   const v = {
-    ad: metin(f, 'ad'),
-    soyad: metin(f, 'soyad'),
-    kadi: metin(f, 'kadi').toLowerCase(),
-    telefon: sadeceRakam(metin(f, 'telefon')),
-    rol: (kendisi ? 'yonetici' : metin(f, 'rol')) as Rol,
-    aktif: kendisi ? true : f.get('aktif') === 'on',
-    sifre: String(f.get('sifre') ?? ''),
+    ...sonuc.value,
+    rol: kendisi ? 'yonetici' as const : sonuc.value.rol as Rol,
+    aktif: kendisi ? true : !!sonuc.value.aktif,
   };
-  const h: Record<string, string> = {};
-  const a = adHatasi(v.ad);
-  if (a) h.ad = a;
-  const s = adHatasi(v.soyad, 'Soyad');
-  if (s) h.soyad = s;
-  if (!/^[a-z0-9.]{3,30}$/.test(v.kadi)) h.kadi = '3–30 karakter; küçük harf, rakam ve nokta.';
-  else if (bir('SELECT id FROM kullanicilar WHERE kullanici_adi = ? AND id != ?', v.kadi, id ?? 0)) h.kadi = 'Bu kullanıcı adı alınmış.';
-  if (v.telefon && telefonHatasi(v.telefon)) h.telefon = 'Geçerli bir cep telefonu girin.';
-  if (v.rol !== 'yonetici' && v.rol !== 'ogretmen') h.rol = 'Rol seçin.';
-  if ((!id || v.sifre) && v.sifre.length < 8) h.sifre = 'Şifre en az 8 karakter olmalı.';
-  if (Object.keys(h).length) return { hatalar: h, degerler: formDegerleri(f) };
+  if (bir('SELECT id FROM kullanicilar WHERE kullanici_adi = ? AND id != ?', v.kadi, id ?? 0)) {
+    return sonuc.reply({ fieldErrors: { kadi: ['Bu kullanıcı adı alınmış.'] } });
+  }
 
   if (id) {
     calistir('UPDATE kullanicilar SET ad = ?, soyad = ?, kullanici_adi = ?, telefon = ?, rol = ?, aktif = ? WHERE id = ?', v.ad, v.soyad, v.kadi, v.telefon || null, v.rol, v.aktif ? 1 : 0, id);
@@ -101,11 +94,12 @@ export async function kullaniciKaydet(id: number | null, _: FormDurumu, f: FormD
   redirect('/admin/teachers');
 }
 
-export async function kurumAdiKaydet(_: FormDurumu, f: FormData): Promise<FormDurumu> {
+export async function kurumAdiKaydet(_: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
   await yoneticiGerekli();
-  const ad = metin(f, 'kurum');
-  if (ad.length < 3) return { hatalar: { kurum: 'Kurum adını girin.' }, degerler: formDegerleri(f) };
+  const sonuc = parseWithZod(f, { schema: kurumAdiSemasi });
+  if (sonuc.status !== 'success') return sonuc.reply();
+  const { kurum: ad } = sonuc.value;
   calistir('UPDATE kurum_ayarlari SET kurum_adi = ? WHERE id = 1', ad);
   revalidatePath('/', 'layout');
-  return { tamam: true, mesaj: 'Kaydedildi.' };
+  return sonuc.reply();
 }
