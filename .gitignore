@@ -43,3 +43,6 @@ next-env.d.ts
 # SQLite veritabanı
 /data/
 !.env.example
+
+# Claude Code worktrees
+/.claude/worktrees/
