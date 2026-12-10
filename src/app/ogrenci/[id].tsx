@@ -79,7 +79,7 @@ export default function OgrenciDetay() {
       <Ekran>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={[yazi.label, { color: renk.muted, fontWeight: '400' }]}>
-            {o.sinif_adi} · Okul no {o.okul_no}
+            {o.sinif_adi} · Öğrenci no {o.okul_no}
           </Text>
           {!o.aktif ? <Rozet metin="Pasif" ton="hata" /> : null}
         </View>
@@ -92,7 +92,7 @@ export default function OgrenciDetay() {
               sag={<Buton baslik={tcAcik ? 'Gizle' : 'Göster'} tur="text" onPress={() => setTcAcik(!tcAcik)} />}
             />
           ) : null}
-          <Satir baslik={o.okul} alt="Okul" />
+          <Satir baslik={o.okul || "—"} alt="Gittiği okul" />
           {yonetici ? <Satir baslik={o.anne_baba_durumu} alt="Anne-baba durumu" /> : null}
           {yonetici ? (
             <Satir

@@ -25,10 +25,11 @@ type Hatalar = Partial<Record<keyof Form, string | null>>;
 
 function dogrula(f: Form): Hatalar {
   return {
-    okul_no: /^\d{1,6}$/.test(f.okul_no.trim()) ? null : 'Okul numarasını girin.',
+    okul_no: /^\d{1,6}$/.test(f.okul_no.trim()) ? null : 'Öğrenci numarasını girin.',
     ad: adHatasi(f.ad),
     soyad: adHatasi(f.soyad, 'Soyad'),
     tc: tcHatasi(f.tc),
+    okul: f.okul.trim().length < 3 ? 'Öğrencinin gittiği okulu girin.' : null,
     sinif_id: f.sinif_id ? null : 'Sınıf seçin.',
     adres: f.adres.trim().length < 10 ? 'Adres en az 10 karakter olmalı.' : f.adres.length > 300 ? 'Adres en fazla 300 karakter olabilir.' : null,
     anne_baba_durumu: f.anne_baba_durumu ? null : 'Anne-baba durumunu seçin.',
@@ -39,10 +40,10 @@ function dogrula(f: Form): Hatalar {
 export default function OgrenciForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const db = useSQLiteContext();
-  const { okul, yonetici } = useOturum();
+  const { yonetici } = useOturum();
   const [siniflar, setSiniflar] = useState<Sinif[] | null>(null);
   const [f, setF] = useState<Form>({
-    okul_no: '', ad: '', soyad: '', tc: '', okul: okul?.okul_adi ?? '', sinif_id: null, adres: '', anne_baba_durumu: null,
+    okul_no: '', ad: '', soyad: '', tc: '', okul: '', sinif_id: null, adres: '', anne_baba_durumu: null,
   });
   const [hata, setHata] = useState<Hatalar>({});
   const [kaydediliyor, setKaydediliyor] = useState(false);
@@ -54,8 +55,7 @@ export default function OgrenciForm() {
         const o = await ogrenciGetir(db, Number(id));
         if (o) setF({ okul_no: o.okul_no, ad: o.ad, soyad: o.soyad, tc: o.tc, okul: o.okul, sinif_id: o.sinif_id, adres: o.adres, anne_baba_durumu: o.anne_baba_durumu });
       } else {
-        const ayar = await db.getFirstAsync<{ okul_adi: string }>('SELECT okul_adi FROM okul_ayarlari WHERE id = 1');
-        setF((x) => ({ ...x, okul: x.okul || (ayar?.okul_adi ?? ''), sinif_id: s.length === 1 ? s[0].id : x.sinif_id }));
+        setF((x) => ({ ...x, sinif_id: s.length === 1 ? s[0].id : x.sinif_id }));
       }
       setSiniflar(s);
     })();
@@ -107,7 +107,7 @@ export default function OgrenciForm() {
       <Stack.Screen options={{ title: id ? 'Öğrenciyi düzenle' : 'Yeni öğrenci' }} />
       <Ekran altBar={<Buton baslik="Kaydet" onPress={kaydet} yukleniyor={kaydediliyor} />}>
         <Kart stil={{ gap: 12 }}>
-          <Alan etiket="Okul no" value={f.okul_no} onChangeText={(v) => degis('okul_no', sadeceRakam(v))} onBlur={blur('okul_no')} hata={hata.okul_no} keyboardType="number-pad" maxLength={6} />
+          <Alan etiket="Öğrenci no" value={f.okul_no} onChangeText={(v) => degis('okul_no', sadeceRakam(v))} onBlur={blur('okul_no')} hata={hata.okul_no} keyboardType="number-pad" maxLength={6} />
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <View style={{ flex: 1 }}>
               <Alan etiket="Ad" value={f.ad} onChangeText={(v) => degis('ad', v)} onBlur={blur('ad')} hata={hata.ad} maxLength={50} />
@@ -125,7 +125,7 @@ export default function OgrenciForm() {
             keyboardType="number-pad"
             maxLength={11}
           />
-          <Alan etiket="Okul" value={f.okul} onChangeText={(v) => degis('okul', v)} />
+          <Alan etiket="Gittiği okul" value={f.okul} onChangeText={(v) => degis('okul', v)} onBlur={blur('okul')} hata={hata.okul} placeholder="Atatürk Ortaokulu" maxLength={100} />
         </Kart>
         <Kart stil={{ gap: 12 }}>
           <View>
@@ -138,7 +138,7 @@ export default function OgrenciForm() {
                 hata={hata.sinif_id}
               />
             ) : (
-              <Bos metin="Önce Okul sekmesinden sınıf ekleyin." />
+              <Bos metin="Önce Kurum sekmesinden sınıf ekleyin." />
             )}
           </View>
           <View>

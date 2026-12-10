@@ -13,9 +13,9 @@ function ikon(ad: IkonAdi) {
 
 /** Giriş yapılmışsa role göre sekmeler; değilse kurulum veya giriş ekranına yönlendirir. */
 export default function SekmeDuzeni() {
-  const { hazir, okul, kullanici, yonetici } = useOturum();
+  const { hazir, kurum, kullanici, yonetici } = useOturum();
   if (!hazir) return <Yukleniyor />;
-  if (!okul) return <Redirect href="/kurulum" />;
+  if (!kurum) return <Redirect href="/kurulum" />;
   if (!kullanici) return <Redirect href="/giris" />;
 
   return (
@@ -32,7 +32,7 @@ export default function SekmeDuzeni() {
       <Tabs.Screen name="ogrenciler" options={{ title: 'Öğrenciler', tabBarIcon: ikon('people-outline') }} />
       <Tabs.Screen name="dersler" options={{ title: 'Dersler', tabBarIcon: ikon('book-outline') }} />
       <Tabs.Screen name="duyurular" options={{ title: 'Duyurular', tabBarIcon: ikon('megaphone-outline') }} />
-      <Tabs.Screen name="diger" options={{ title: yonetici ? 'Okul' : 'Profil', tabBarIcon: ikon(yonetici ? 'business-outline' : 'person-outline') }} />
+      <Tabs.Screen name="diger" options={{ title: yonetici ? 'Kurum' : 'Profil', tabBarIcon: ikon(yonetici ? 'business-outline' : 'person-outline') }} />
     </Tabs>
   );
 }

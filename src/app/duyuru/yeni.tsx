@@ -15,7 +15,7 @@ const TUM = -1;
 export default function YeniDuyuru() {
   const db = useSQLiteContext();
   const k = useKullanici();
-  const { okul, yonetici } = useOturum();
+  const { kurum, yonetici } = useOturum();
   const [siniflar, setSiniflar] = useState<Sinif[] | null>(null);
   const [baslik, setBaslik] = useState('');
   const [mesaj, setMesaj] = useState('');
@@ -61,7 +61,7 @@ export default function YeniDuyuru() {
       let duyuruId = 0;
       await db.withTransactionAsync(async () => {
         const r = await db.runAsync(
-          'INSERT INTO duyurular (yazar_id, baslik, icerik, tum_okul) VALUES (?, ?, ?, ?)',
+          'INSERT INTO duyurular (yazar_id, baslik, icerik, tum_kurum) VALUES (?, ?, ?, ?)',
           k.id, baslik.trim(), mesaj.trim(), secili.includes(TUM) ? 1 : 0,
         );
         duyuruId = r.lastInsertRowId;
@@ -79,7 +79,7 @@ export default function YeniDuyuru() {
 
   const uzunluk = smsUzunluk(mesaj);
   const secenekler = [
-    ...(yonetici ? [{ etiket: 'Tüm okul', deger: TUM }] : []),
+    ...(yonetici ? [{ etiket: 'Tüm kurum', deger: TUM }] : []),
     ...siniflar.map((s) => ({ etiket: s.ad, deger: s.id })),
   ];
 
@@ -87,7 +87,7 @@ export default function YeniDuyuru() {
     <>
       <Stack.Screen options={{ title: 'Yeni duyuru' }} />
       <Ekran altBar={<Buton baslik="Kaydet ve SMS gönder" onPress={kaydet} yukleniyor={kaydediliyor} pasif={!siniflar.length} />}>
-        {siniflar.length === 0 ? <Bos metin="Size atanmış sınıf yok. Okul yöneticinize başvurun." /> : null}
+        {siniflar.length === 0 ? <Bos metin="Size atanmış sınıf yok. Kurum yöneticinize başvurun." /> : null}
         <Kart stil={{ gap: 12 }}>
           <Alan etiket="Başlık" value={baslik} onChangeText={setBaslik} hata={hata.baslik} maxLength={80} yardim="Uygulamada görünür, SMS'e eklenmez." />
           <Alan
@@ -96,8 +96,8 @@ export default function YeniDuyuru() {
             onChangeText={setMesaj}
             hata={hata.mesaj}
             cokSatir
-            placeholder={`Sayın veli, ... ${okul?.okul_adi ?? ''}`}
-            yardim={mesaj ? smsOzet(mesaj) + (uzunluk.adet > 1 ? ` · Mesaj ${uzunluk.adet} SMS olarak gidecek.` : '') : 'Mesajın sonuna okul adını yazmayı unutmayın.'}
+            placeholder={`Sayın veli, ... ${kurum?.kurum_adi ?? ''}`}
+            yardim={mesaj ? smsOzet(mesaj) + (uzunluk.adet > 1 ? ` · Mesaj ${uzunluk.adet} SMS olarak gidecek.` : '') : 'Mesajın sonuna kurum adını yazmayı unutmayın.'}
           />
           <View>
             <Etiket>Kime</Etiket>

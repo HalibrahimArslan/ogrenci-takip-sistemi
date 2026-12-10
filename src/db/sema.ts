@@ -10,9 +10,9 @@ export async function veritabaniHazirla(db: SQLiteDatabase) {
 
   if (surum < 1) {
     await db.execAsync(`
-      CREATE TABLE IF NOT EXISTS okul_ayarlari (
+      CREATE TABLE IF NOT EXISTS kurum_ayarlari (
         id INTEGER PRIMARY KEY CHECK (id = 1),
-        okul_adi TEXT NOT NULL,
+        kurum_adi TEXT NOT NULL,
         aktif_kullanici_id INTEGER
       );
 
@@ -95,7 +95,7 @@ export async function veritabaniHazirla(db: SQLiteDatabase) {
         yazar_id INTEGER REFERENCES kullanicilar(id),
         baslik TEXT NOT NULL,
         icerik TEXT NOT NULL,
-        tum_okul INTEGER NOT NULL DEFAULT 0,
+        tum_kurum INTEGER NOT NULL DEFAULT 0,
         olusturma TEXT NOT NULL DEFAULT (datetime('now','localtime'))
       );
 
@@ -124,5 +124,19 @@ export async function veritabaniHazirla(db: SQLiteDatabase) {
 
       PRAGMA user_version = 1;
     `);
+  }
+
+  // Sürüm 2: "okul" ayarı "kurum" (dershane) olarak yeniden adlandırıldı.
+  // Öğrencinin "okul" alanı, öğrencinin gittiği okul olarak kalır.
+  if (surum < 2) {
+    const eski = await db.getFirstAsync("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'okul_ayarlari'");
+    if (eski) {
+      await db.execAsync(`
+        ALTER TABLE okul_ayarlari RENAME TO kurum_ayarlari;
+        ALTER TABLE kurum_ayarlari RENAME COLUMN okul_adi TO kurum_adi;
+        ALTER TABLE duyurular RENAME COLUMN tum_okul TO tum_kurum;
+      `);
+    }
+    await db.execAsync('PRAGMA user_version = 2;');
   }
 }

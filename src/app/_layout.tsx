@@ -18,23 +18,23 @@ const KORUMALI = [
   'ders/kayit',
   'duyuru/yeni',
   'sifre',
-  'okul/siniflar',
-  'okul/ogretmenler',
-  'okul/kullanici',
-  'okul/dersler',
-  'okul/sms-gecmisi',
-  'okul/ayarlar',
+  'kurum/siniflar',
+  'kurum/ogretmenler',
+  'kurum/kullanici',
+  'kurum/dersler',
+  'kurum/sms-gecmisi',
+  'kurum/ayarlar',
 ];
 
 function Yigin() {
-  const { hazir, okul, kullanici } = useOturum();
+  const { hazir, kurum, kullanici } = useOturum();
   if (!hazir) return <Yukleniyor />;
   return (
     <Stack screenOptions={yiginAyarlari}>
-      <Stack.Protected guard={!okul}>
+      <Stack.Protected guard={!kurum}>
         <Stack.Screen name="kurulum" options={{ headerShown: false }} />
       </Stack.Protected>
-      <Stack.Protected guard={!!okul && !kullanici}>
+      <Stack.Protected guard={!!kurum && !kullanici}>
         <Stack.Screen name="giris" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!!kullanici}>

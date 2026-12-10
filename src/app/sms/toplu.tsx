@@ -30,14 +30,14 @@ export default function TopluSms() {
     let hedef: number[] | 'hepsi' = (p.sinifIdleri ?? '').split(',').filter(Boolean).map(Number);
     let baslik = 'Ödev SMS';
     if (p.duyuruId) {
-      const du = await d.getFirstAsync<{ baslik: string; icerik: string; tum_okul: number }>(
-        'SELECT baslik, icerik, tum_okul FROM duyurular WHERE id = ?',
+      const du = await d.getFirstAsync<{ baslik: string; icerik: string; tum_kurum: number }>(
+        'SELECT baslik, icerik, tum_kurum FROM duyurular WHERE id = ?',
         Number(p.duyuruId),
       );
       if (!du) throw new Error('Duyuru bulunamadı.');
       metin = du.icerik;
       baslik = du.baslik;
-      hedef = du.tum_okul
+      hedef = du.tum_kurum
         ? 'hepsi'
         : (await d.getAllAsync<{ sinif_id: number }>('SELECT sinif_id FROM duyuru_siniflari WHERE duyuru_id = ?', Number(p.duyuruId))).map(
             (r) => r.sinif_id,

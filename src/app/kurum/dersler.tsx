@@ -54,7 +54,7 @@ function Dersler() {
         </Kart>
         <Bolum baslik={`Dersler (${veri.length})`} />
         {veri.length === 0 ? (
-          <Bos metin="Henüz ders yok." ikon="book-outline" eylem={{ baslik: 'Ortaokul derslerini ekle', onPress: ornekleriEkle }} />
+          <Bos metin="Henüz ders yok." ikon="book-outline" eylem={{ baslik: 'Örnek dersleri ekle', onPress: ornekleriEkle }} />
         ) : (
           <Kart ic={false}>
             {veri.map((d, i) => (

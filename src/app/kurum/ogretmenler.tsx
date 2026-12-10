@@ -15,7 +15,7 @@ function Ogretmenler() {
     <>
       <Stack.Screen options={{ title: 'Öğretmenler' }} />
       <Ekran>
-        <Buton baslik="Öğretmen ekle" ikon="add" onPress={() => router.push('/okul/kullanici')} />
+        <Buton baslik="Öğretmen ekle" ikon="add" onPress={() => router.push('/kurum/kullanici')} />
         {veri.kullanicilar.length === 0 ? (
           <Bos metin="Henüz kullanıcı yok." />
         ) : (
@@ -28,7 +28,7 @@ function Ogretmenler() {
                   baslik={`${k.ad} ${k.soyad}`}
                   alt={[k.kullanici_adi, k.telefon ? telefonBicim(k.telefon) : null, siniflari.length ? siniflari.join(', ') : null].filter(Boolean).join(' · ')}
                   son={i === veri.kullanicilar.length - 1}
-                  onPress={() => router.push(`/okul/kullanici?id=${k.id}`)}
+                  onPress={() => router.push(`/kurum/kullanici?id=${k.id}`)}
                   sag={!k.aktif ? <Rozet metin="Pasif" ton="hata" /> : k.rol === 'yonetici' ? <Rozet metin="Yönetici" ton="bilgi" /> : undefined}
                 />
               );

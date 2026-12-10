@@ -10,7 +10,7 @@ import { renk, yazi } from '../../theme';
 /** Öğretmen için "Bugün", yönetici için "Panel". */
 export default function AnaSayfa() {
   const k = useKullanici();
-  const { okul, yonetici } = useOturum();
+  const { kurum, yonetici } = useOturum();
   const tarih = bugun();
 
   const { veri, hata, yenile } = useYukle(async (db) => {
@@ -32,7 +32,7 @@ export default function AnaSayfa() {
     <Ekran>
       <View>
         <Text style={[yazi.label, { color: renk.muted, fontWeight: '400' }]}>{uzunTarih(tarih)}</Text>
-        <Text style={[yazi.title, { color: renk.text }]}>{yonetici ? okul?.okul_adi : `${selamla()}, ${k.ad}`}</Text>
+        <Text style={[yazi.title, { color: renk.text }]}>{yonetici ? kurum?.kurum_adi : `${selamla()}, ${k.ad}`}</Text>
       </View>
 
       {yonetici ? (
@@ -47,8 +47,8 @@ export default function AnaSayfa() {
       {ozet.length === 0 ? (
         <Kart>
           <Bos
-            metin={yonetici ? 'Henüz sınıf eklenmedi.' : 'Size atanmış sınıf yok. Okul yöneticinize başvurun.'}
-            eylem={yonetici ? { baslik: 'Sınıf ekle', onPress: () => router.push('/okul/siniflar') } : undefined}
+            metin={yonetici ? 'Henüz sınıf eklenmedi.' : 'Size atanmış sınıf yok. Kurum yöneticinize başvurun.'}
+            eylem={yonetici ? { baslik: 'Sınıf ekle', onPress: () => router.push('/kurum/siniflar') } : undefined}
           />
         </Kart>
       ) : yonetici ? (

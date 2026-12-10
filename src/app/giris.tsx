@@ -8,7 +8,7 @@ import { useOturum } from '../lib/oturum';
 import { kose, renk, yazi } from '../theme';
 
 export default function Giris() {
-  const { okul, kullanici, girisYap } = useOturum();
+  const { kurum, kullanici, girisYap } = useOturum();
   const [kadi, setKadi] = useState('');
   const [sifre, setSifre] = useState('');
   const [goster, setGoster] = useState(false);
@@ -33,7 +33,7 @@ export default function Giris() {
           <Ionicons name="school-outline" size={36} color="#FFFFFF" />
         </View>
         <Text style={[yazi.title, { color: renk.text }]}>Öğrenci Takip</Text>
-        <Text style={[yazi.label, { color: renk.muted, fontWeight: '400' }]}>{okul?.okul_adi}</Text>
+        <Text style={[yazi.label, { color: renk.muted, fontWeight: '400' }]}>{kurum?.kurum_adi}</Text>
       </View>
       <Alan
         etiket="Kullanıcı adı"
@@ -71,7 +71,7 @@ export default function Giris() {
         </View>
       ) : null}
       <Buton baslik="Giriş yap" onPress={gir} yukleniyor={bekle} stil={{ marginTop: 8 }} />
-      <Buton baslik="Şifremi unuttum" tur="text" onPress={() => bildir('Şifremi unuttum', 'Şifrenizi okul yöneticiniz sıfırlayabilir.')} />
+      <Buton baslik="Şifremi unuttum" tur="text" onPress={() => bildir('Şifremi unuttum', 'Şifrenizi kurum yöneticiniz sıfırlayabilir.')} />
     </Ekran>
   );
 }

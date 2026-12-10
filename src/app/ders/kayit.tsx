@@ -18,7 +18,7 @@ export default function DersKaydiFormu() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const db = useSQLiteContext();
   const k = useKullanici();
-  const { okul, yonetici } = useOturum();
+  const { kurum, yonetici } = useOturum();
   const [secenek, setSecenek] = useState<{ siniflar: Sinif[]; dersler: Ders[] } | null>(null);
   const [f, setF] = useState({
     tarih: bugun(),
@@ -86,7 +86,7 @@ export default function DersKaydiFormu() {
         const gonder = await sor('Kaydedildi', 'Ödevi bu sınıfın velilerine SMS ile göndermek ister misiniz?', 'Gönder', 'Hayır');
         if (gonder) {
           const ders = secenek!.dersler.find((d) => d.id === f.ders_id)?.ad ?? '';
-          const metin = `Sayın veli, ${kisaTarih(f.tarih)} ${ders} ödevi: ${f.odev.trim()} ${okul?.okul_adi ?? ''}`.trim();
+          const metin = `Sayın veli, ${kisaTarih(f.tarih)} ${ders} ödevi: ${f.odev.trim()} ${kurum?.kurum_adi ?? ''}`.trim();
           return router.replace(`/sms/toplu?tur=odev&sinifIdleri=${f.sinif_id}&metin=${encodeURIComponent(metin)}`);
         }
       }
@@ -111,8 +111,8 @@ export default function DersKaydiFormu() {
         {!duzenleyebilir ? <Bilgi ton="uyari" metin="Bu kaydı yalnızca dersi giren öğretmen veya yönetici düzenleyebilir." /> : null}
         {secenek.dersler.length === 0 ? (
           <Bos
-            metin={yonetici ? 'Önce ders listesini oluşturun (Matematik, Türkçe…).' : 'Ders listesi boş. Okul yöneticinize başvurun.'}
-            eylem={yonetici ? { baslik: 'Dersleri düzenle', onPress: () => router.push('/okul/dersler') } : undefined}
+            metin={yonetici ? 'Önce ders listesini oluşturun (Matematik, Türkçe…).' : 'Ders listesi boş. Kurum yöneticinize başvurun.'}
+            eylem={yonetici ? { baslik: 'Dersleri düzenle', onPress: () => router.push('/kurum/dersler') } : undefined}
           />
         ) : null}
         <Kart stil={{ gap: 12 }}>

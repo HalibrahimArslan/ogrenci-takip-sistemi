@@ -6,17 +6,17 @@ import { adHatasi } from '../lib/dogrulama';
 import { useOturum } from '../lib/oturum';
 import { renk, yazi } from '../theme';
 
-/** İlk açılış: okul adı ve yönetici hesabı oluşturulur. Veriler yalnızca bu telefonda tutulur. */
+/** İlk açılış: kurum (dershane) adı ve yönetici hesabı oluşturulur. Veriler yalnızca bu telefonda tutulur. */
 export default function Kurulum() {
   const { kurulumYap } = useOturum();
-  const [f, setF] = useState({ okul: '', ad: '', soyad: '', kadi: '', sifre: '', sifre2: '' });
+  const [f, setF] = useState({ kurum: '', ad: '', soyad: '', kadi: '', sifre: '', sifre2: '' });
   const [hata, setHata] = useState<Record<string, string | null>>({});
   const [kaydediliyor, setKaydediliyor] = useState(false);
   const degis = (k: keyof typeof f) => (v: string) => setF((o) => ({ ...o, [k]: v }));
 
   async function kaydet() {
     const h = {
-      okul: f.okul.trim().length < 3 ? 'Okul adını girin.' : null,
+      kurum: f.kurum.trim().length < 3 ? 'Kurum adını girin.' : null,
       ad: adHatasi(f.ad),
       soyad: adHatasi(f.soyad, 'Soyad'),
       kadi: /^[a-z0-9.]{3,30}$/.test(f.kadi.trim()) ? null : '3–30 karakter; küçük harf, rakam ve nokta.',
@@ -27,7 +27,7 @@ export default function Kurulum() {
     if (Object.values(h).some(Boolean)) return;
     setKaydediliyor(true);
     try {
-      await kurulumYap(f.okul.trim(), { ad: f.ad.trim(), soyad: f.soyad.trim(), kullanici_adi: f.kadi.trim(), sifre: f.sifre });
+      await kurulumYap(f.kurum.trim(), { ad: f.ad.trim(), soyad: f.soyad.trim(), kullanici_adi: f.kadi.trim(), sifre: f.sifre });
       router.replace('/');
     } finally {
       setKaydediliyor(false);
@@ -38,11 +38,11 @@ export default function Kurulum() {
     <Ekran ustBosluk altBar={<Buton baslik="Kurulumu tamamla" onPress={kaydet} yukleniyor={kaydediliyor} />}>
       <View style={{ gap: 4, marginBottom: 8 }}>
         <Text style={[yazi.title, { color: renk.text }]}>Hoş geldiniz</Text>
-        <Text style={[yazi.body, { color: renk.muted }]}>Okulunuzu ve yönetici hesabını oluşturun.</Text>
+        <Text style={[yazi.body, { color: renk.muted }]}>Kurumunuzu ve yönetici hesabını oluşturun.</Text>
       </View>
       <Bilgi metin="Tüm veriler yalnızca bu telefonda saklanır. İnternet veya sunucu gerekmez." />
       <Kart stil={{ gap: 12 }}>
-        <Alan etiket="Okul adı" value={f.okul} onChangeText={degis('okul')} hata={hata.okul} placeholder="Atatürk Ortaokulu" />
+        <Alan etiket="Kurum adı" value={f.kurum} onChangeText={degis('kurum')} hata={hata.kurum} placeholder="Başarı Dershanesi" yardim="Dershanenizin adı. SMS'lerin sonuna eklenir." />
       </Kart>
       <Kart stil={{ gap: 12 }}>
         <Text style={[yazi.heading, { color: renk.text }]}>Yönetici hesabı</Text>

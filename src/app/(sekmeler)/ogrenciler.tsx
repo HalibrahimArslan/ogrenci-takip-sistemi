@@ -52,7 +52,7 @@ export default function Ogrenciler() {
         etiket="Ara"
         value={arama}
         onChangeText={setArama}
-        placeholder={yonetici ? 'Ad, soyad, okul no veya TC son 4 hane' : 'Ad, soyad veya okul no'}
+        placeholder={yonetici ? 'Ad, soyad, öğrenci no veya TC son 4 hane' : 'Ad, soyad veya öğrenci no'}
         autoCorrect={false}
       />
       {veri.siniflar.length > 1 ? (
@@ -75,8 +75,8 @@ export default function Ogrenciler() {
 
       {veri.siniflar.length === 0 ? (
         <Bos
-          metin={yonetici ? 'Önce bir sınıf ekleyin.' : 'Size atanmış sınıf yok. Okul yöneticinize başvurun.'}
-          eylem={yonetici ? { baslik: 'Sınıf ekle', onPress: () => router.push('/okul/siniflar') } : undefined}
+          metin={yonetici ? 'Önce bir sınıf ekleyin.' : 'Size atanmış sınıf yok. Kurum yöneticinize başvurun.'}
+          eylem={yonetici ? { baslik: 'Sınıf ekle', onPress: () => router.push('/kurum/siniflar') } : undefined}
         />
       ) : liste.length === 0 ? (
         <Bos

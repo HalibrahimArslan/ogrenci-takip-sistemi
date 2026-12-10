@@ -1,7 +1,7 @@
 import * as Crypto from 'expo-crypto';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { Kullanici, OkulAyar, Rol } from '../db/tipler';
+import type { Kullanici, KurumAyar, Rol } from '../db/tipler';
 
 const KULLANICI_ALANLARI = 'id, ad, soyad, kullanici_adi, telefon, rol, aktif';
 
@@ -41,21 +41,21 @@ export async function sifreDogruMu(db: SQLiteDatabase, id: number, sifre: string
 }
 
 async function oturumOku(db: SQLiteDatabase) {
-  const okul = await db.getFirstAsync<OkulAyar>('SELECT okul_adi, aktif_kullanici_id FROM okul_ayarlari WHERE id = 1');
-  const kullanici = okul?.aktif_kullanici_id
-    ? await db.getFirstAsync<Kullanici>(`SELECT ${KULLANICI_ALANLARI} FROM kullanicilar WHERE id = ? AND aktif = 1`, okul.aktif_kullanici_id)
+  const kurum = await db.getFirstAsync<KurumAyar>('SELECT kurum_adi, aktif_kullanici_id FROM kurum_ayarlari WHERE id = 1');
+  const kullanici = kurum?.aktif_kullanici_id
+    ? await db.getFirstAsync<Kullanici>(`SELECT ${KULLANICI_ALANLARI} FROM kullanicilar WHERE id = ? AND aktif = 1`, kurum.aktif_kullanici_id)
     : null;
-  return { okul, kullanici };
+  return { kurum, kullanici };
 }
 
 interface OturumDegeri {
   hazir: boolean;
-  okul: OkulAyar | null;
+  kurum: KurumAyar | null;
   kullanici: Kullanici | null;
   yonetici: boolean;
   girisYap: (kullaniciAdi: string, sifre: string) => Promise<string | null>;
   cikisYap: () => Promise<void>;
-  kurulumYap: (okulAdi: string, yonetici: { ad: string; soyad: string; kullanici_adi: string; sifre: string }) => Promise<void>;
+  kurulumYap: (kurumAdi: string, yonetici: { ad: string; soyad: string; kullanici_adi: string; sifre: string }) => Promise<void>;
   yenile: () => Promise<void>;
 }
 
@@ -64,12 +64,12 @@ const OturumBaglami = createContext<OturumDegeri | null>(null);
 export function OturumSaglayici({ children }: { children: ReactNode }) {
   const db = useSQLiteContext();
   const [hazir, setHazir] = useState(false);
-  const [okul, setOkul] = useState<OkulAyar | null>(null);
+  const [kurum, setKurum] = useState<KurumAyar | null>(null);
   const [kullanici, setKullanici] = useState<Kullanici | null>(null);
   const [hataliDeneme, setHataliDeneme] = useState({ adet: 0, kilit: 0 });
 
-  const uygula = useCallback((d: { okul: OkulAyar | null; kullanici: Kullanici | null }) => {
-    setOkul(d.okul);
+  const uygula = useCallback((d: { kurum: KurumAyar | null; kullanici: Kullanici | null }) => {
+    setKurum(d.kurum);
     setKullanici(d.kullanici);
     setHazir(true);
   }, []);
@@ -93,7 +93,7 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
         return adet >= 5 ? 'Çok fazla deneme. 5 dakika sonra tekrar deneyin.' : 'Kullanıcı adı veya şifre hatalı.';
       }
       setHataliDeneme({ adet: 0, kilit: 0 });
-      await db.runAsync('UPDATE okul_ayarlari SET aktif_kullanici_id = ? WHERE id = 1', k.id);
+      await db.runAsync('UPDATE kurum_ayarlari SET aktif_kullanici_id = ? WHERE id = 1', k.id);
       await yenile();
       return null;
     },
@@ -101,17 +101,17 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
   );
 
   const cikisYap = useCallback(async () => {
-    await db.runAsync('UPDATE okul_ayarlari SET aktif_kullanici_id = NULL WHERE id = 1');
+    await db.runAsync('UPDATE kurum_ayarlari SET aktif_kullanici_id = NULL WHERE id = 1');
     await yenile();
   }, [db, yenile]);
 
   const kurulumYap = useCallback<OturumDegeri['kurulumYap']>(
-    async (okulAdi, y) => {
+    async (kurumAdi, y) => {
       await db.withTransactionAsync(async () => {
         const id = await kullaniciKaydet(db, {
           ad: y.ad, soyad: y.soyad, kullanici_adi: y.kullanici_adi, telefon: null, rol: 'yonetici', aktif: true, sifre: y.sifre,
         });
-        await db.runAsync('INSERT OR REPLACE INTO okul_ayarlari (id, okul_adi, aktif_kullanici_id) VALUES (1, ?, ?)', okulAdi, id);
+        await db.runAsync('INSERT OR REPLACE INTO kurum_ayarlari (id, kurum_adi, aktif_kullanici_id) VALUES (1, ?, ?)', kurumAdi, id);
       });
       await yenile();
     },
@@ -119,8 +119,8 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
   );
 
   const deger = useMemo(
-    () => ({ hazir, okul, kullanici, yonetici: kullanici?.rol === 'yonetici', girisYap, cikisYap, kurulumYap, yenile }),
-    [hazir, okul, kullanici, girisYap, cikisYap, kurulumYap, yenile],
+    () => ({ hazir, kurum, kullanici, yonetici: kullanici?.rol === 'yonetici', girisYap, cikisYap, kurulumYap, yenile }),
+    [hazir, kurum, kullanici, girisYap, cikisYap, kurulumYap, yenile],
   );
 
   return <OturumBaglami.Provider value={deger}>{children}</OturumBaglami.Provider>;

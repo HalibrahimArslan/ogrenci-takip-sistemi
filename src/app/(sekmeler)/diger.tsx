@@ -8,14 +8,14 @@ import { useKullanici, useOturum } from '../../lib/oturum';
 import { renk, yazi } from '../../theme';
 
 const YONETIM: { baslik: string; alt: string; ikon: IkonAdi; yol: Href }[] = [
-  { baslik: 'Sınıflar', alt: 'Sınıf ekle, sınıf öğretmeni ata', ikon: 'grid-outline', yol: '/okul/siniflar' },
-  { baslik: 'Öğretmenler', alt: 'Hesap aç, şifre sıfırla', ikon: 'person-add-outline', yol: '/okul/ogretmenler' },
-  { baslik: 'Dersler', alt: 'Matematik, Türkçe…', ikon: 'book-outline', yol: '/okul/dersler' },
-  { baslik: 'SMS geçmişi', alt: 'Açılan tüm SMS kayıtları', ikon: 'chatbubbles-outline', yol: '/okul/sms-gecmisi' },
-  { baslik: 'Okul ayarları', alt: 'Okul adı', ikon: 'settings-outline', yol: '/okul/ayarlar' },
+  { baslik: 'Sınıflar', alt: 'Sınıf ekle, sınıf öğretmeni ata', ikon: 'grid-outline', yol: '/kurum/siniflar' },
+  { baslik: 'Öğretmenler', alt: 'Hesap aç, şifre sıfırla', ikon: 'person-add-outline', yol: '/kurum/ogretmenler' },
+  { baslik: 'Dersler', alt: 'Matematik, Türkçe…', ikon: 'book-outline', yol: '/kurum/dersler' },
+  { baslik: 'SMS geçmişi', alt: 'Açılan tüm SMS kayıtları', ikon: 'chatbubbles-outline', yol: '/kurum/sms-gecmisi' },
+  { baslik: 'Kurum ayarları', alt: 'Kurum adı', ikon: 'settings-outline', yol: '/kurum/ayarlar' },
 ];
 
-/** Yöneticide "Okul" (yönetim + profil), öğretmende "Profil". */
+/** Yöneticide "Kurum" (yönetim + profil), öğretmende "Profil". */
 export default function Diger() {
   const k = useKullanici();
   const { yonetici, cikisYap } = useOturum();
@@ -38,14 +38,14 @@ export default function Diger() {
             {k.ad} {k.soyad}
           </Text>
           <Text style={[yazi.label, { color: renk.muted, fontWeight: '400' }]}>
-            {yonetici ? 'Okul yöneticisi' : 'Öğretmen'} · {k.kullanici_adi}
+            {yonetici ? 'Kurum yöneticisi' : 'Öğretmen'} · {k.kullanici_adi}
           </Text>
         </View>
       </Kart>
 
       {yonetici ? (
         <>
-          <Bolum baslik="Okul yönetimi" />
+          <Bolum baslik="Kurum yönetimi" />
           <Kart ic={false}>
             {YONETIM.map((m, i) => (
               <Satir

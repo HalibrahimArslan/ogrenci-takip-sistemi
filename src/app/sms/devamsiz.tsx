@@ -24,7 +24,7 @@ export default function DevamsizSms() {
   const tarih = p.tarih;
   const db = useSQLiteContext();
   const k = useKullanici();
-  const { okul } = useOturum();
+  const { kurum } = useOturum();
   const [sablon, setSablon] = useState(DEVAMSIZLIK_SABLONU);
   // Ekranda yapılan değişiklikler (işaretler ve bu oturumdaki gönderim sonuçları)
   const [secimDegisen, setSecim] = useState<Record<string, boolean>>({});
@@ -62,9 +62,9 @@ export default function DevamsizSms() {
     durum[o.id] = durumDegisen[o.id] ?? (o.son_sonuc as Durum | null) ?? 'bekliyor';
   }
 
-  const okulAdi = okul?.okul_adi ?? '';
+  const kurumAdi = kurum?.kurum_adi ?? '';
   const metinFor = (o: { ad: string; soyad: string }) =>
-    sablonDoldur(sablon, { ad_soyad: `${o.ad} ${o.soyad}`, tarih: kisaTarih(tarih), okul_adi: okulAdi });
+    sablonDoldur(sablon, { ad_soyad: `${o.ad} ${o.soyad}`, tarih: kisaTarih(tarih), kurum_adi: kurumAdi });
   const secilenVeliler = (ogrId: number) => veri.veliler[ogrId].filter((v) => secim[`${ogrId}-${v.id}`]);
   const gonderilebilir = veri.ogrenciler.filter((o) => secilenVeliler(o.id).length > 0);
   const sira = gonderilebilir.filter((o) => durum[o.id] === 'bekliyor' || durum[o.id] === 'iptal');

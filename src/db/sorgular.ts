@@ -158,7 +158,7 @@ export function dersKayitlari(db: SQLiteDatabase, ogretmenId?: number) {
 export function duyurulariGetir(db: SQLiteDatabase, yazarId?: number) {
   return db.getAllAsync<Duyuru>(
     `SELECT d.*, k.ad || ' ' || k.soyad AS yazar_adi,
-       CASE WHEN d.tum_okul = 1 THEN 'Tüm okul' ELSE
+       CASE WHEN d.tum_kurum = 1 THEN 'Tüm kurum' ELSE
          (SELECT group_concat(s.ad, ', ') FROM duyuru_siniflari ds JOIN siniflar s ON s.id = ds.sinif_id
           WHERE ds.duyuru_id = d.id) END AS hedef,
        (SELECT COUNT(*) FROM sms_kayitlari sk WHERE sk.duyuru_id = d.id AND sk.sonuc != 'iptal') AS sms_sayisi
@@ -175,7 +175,7 @@ export interface Alici {
   telefon: string;
 }
 
-/** Seçilen sınıflardaki (veya tüm okuldaki) aktif öğrencilerin SMS alan velileri, telefon numarasına göre tekil. */
+/** Seçilen sınıflardaki (veya tüm kurumdaki) aktif öğrencilerin SMS alan velileri, telefon numarasına göre tekil. */
 export function sinifVelileri(db: SQLiteDatabase, sinifIdleri: number[] | 'hepsi'): Promise<Alici[]> {
   const filtre = sinifIdleri === 'hepsi' ? '' : `AND o.sinif_id IN (${sinifIdleri.map(() => '?').join(',') || 'NULL'})`;
   return db.getAllAsync<Alici>(

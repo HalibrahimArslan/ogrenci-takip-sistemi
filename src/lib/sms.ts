@@ -50,4 +50,4 @@ export function sablonDoldur(sablon: string, degerler: Record<string, string>): 
 }
 
 export const DEVAMSIZLIK_SABLONU =
-  'Sayın veli, öğrenciniz {ad_soyad} {tarih} tarihinde okula gelmemiştir. {okul_adi}';
+  'Sayın veli, öğrenciniz {ad_soyad} {tarih} tarihinde kurumumuza gelmemiştir. {kurum_adi}';

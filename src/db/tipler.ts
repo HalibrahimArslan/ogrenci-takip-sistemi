@@ -12,8 +12,8 @@ export interface Kullanici {
   aktif: number;
 }
 
-export interface OkulAyar {
-  okul_adi: string;
+export interface KurumAyar {
+  kurum_adi: string;
   aktif_kullanici_id: number | null;
 }
 
@@ -79,7 +79,7 @@ export interface Duyuru {
   yazar_id: number | null;
   baslik: string;
   icerik: string;
-  tum_okul: number;
+  tum_kurum: number;
   olusturma: string;
   hedef?: string;
   yazar_adi?: string;

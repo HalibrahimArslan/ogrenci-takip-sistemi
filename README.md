@@ -1,6 +1,6 @@
 # Öğrenci Takip
 
-Tek okul için sade bir öğrenci takip uygulaması (React Native + Expo SDK 58).
+Tek kurum (dershane) için sade bir öğrenci takip uygulaması (React Native + Expo SDK 58).
 Sunucu yoktur: tüm veriler telefondaki SQLite veritabanında tutulur. Veliler uygulamayı kullanmaz,
 yalnızca telefonun kendi SMS uygulaması üzerinden SMS alır.
 
@@ -12,7 +12,7 @@ npx expo start            # QR kodu Expo Go ile okutun (Android / iOS)
 npx expo start --web      # tarayıcıda deneme (SMS gönderimi web'de çalışmaz)
 ```
 
-İlk açılışta okul adı ve yönetici hesabı oluşturulur. Yönetici, Okul sekmesinden öğretmen
+İlk açılışta kurum (dershane) adı ve yönetici hesabı oluşturulur. Yönetici, Kurum sekmesinden öğretmen
 hesaplarını, sınıfları ve dersleri ekler.
 
 ## Özellikler
@@ -25,8 +25,8 @@ hesaplarını, sınıfları ve dersleri ekler.
 | Yoklama | Son 30 gün | Yalnızca bugün, kendi sınıfı |
 | Devamsızlık SMS'i | Kaydedince "Gelmedi" olanların velilerine öğrenci adıyla ayrı mesaj | Aynı |
 | Ders takibi | Tüm kayıtlar | Kendi kayıtları; konu, açıklama, ödev; ödev velilere SMS ile |
-| Duyurular | Tüm okul veya sınıf seçerek | Kendi sınıfı |
-| Okul | Sınıflar, öğretmenler, dersler, SMS geçmişi, okul adı | – |
+| Duyurular | Tüm kurum veya sınıf seçerek | Kendi sınıfı |
+| Kurum | Sınıflar, öğretmenler, dersler, SMS geçmişi, kurum adı | – |
 
 Yoklama kodları: **G** geldi, **Y** gelmedi, **GK** geç kaldı, **İ** izinli. SMS yalnızca "Gelmedi" için önerilir.
 
@@ -35,10 +35,10 @@ Yoklama kodları: **G** geldi, **Y** gelmedi, **GK** geç kaldı, **İ** izinli.
 ```
 src/
   app/            Ekranlar (Expo Router; dosya = ekran)
-    (sekmeler)/   Alt sekmeler: Ana sayfa, Öğrenciler, Dersler, Duyurular, Okul/Profil
+    (sekmeler)/   Alt sekmeler: Ana sayfa, Öğrenciler, Dersler, Duyurular, Kurum/Profil
     yoklama/      Yoklama al
     sms/          Devamsızlık SMS'i ve toplu (duyuru / ödev) SMS
-    ogrenci/ veli/ ders/ duyuru/ okul/
+    ogrenci/ veli/ ders/ duyuru/ kurum/
   components/     Ortak bileşenler (ui.tsx)
   db/             SQLite şeması ve sorgular
   lib/            Oturum, doğrulama (TC algoritması), SMS, tarih yardımcıları
@@ -46,6 +46,9 @@ src/
 ```
 
 ## Bilinmesi gerekenler
+
+- **Kurum ve okul ayrı:** Kurum, uygulamayı kullanan dershanedir (SMS'lerin sonuna adı eklenir).
+  Öğrenci kaydındaki "Gittiği okul" alanı, öğrencinin devam ettiği okuldur.
 
 - **Veriler tek telefonda.** Uygulama silinirse veya telefon kaybolursa veriler de gider. Öğretmenler
   aynı telefonda kendi hesaplarıyla giriş yapar; birden fazla telefon arasında senkronizasyon yoktur.
