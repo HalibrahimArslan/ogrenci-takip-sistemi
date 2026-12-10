@@ -26,6 +26,19 @@ function getDatabase(): DatabaseSync {
 }
 
 /** Şema sürümleri. Yeni değişiklik = listenin sonuna yeni bir adım. */
+/**
+ * SQL version of `searchKey` in text.ts (case-, accent- and spacing-insensitive), for use inside migrations.
+ * SQLite's lower() only knows ASCII, so Turkish letters are mapped first.
+ */
+function sqlSearchKey(column: string): string {
+  const pairs: [string, string][] = [
+    ['İ', 'i'], ['I', 'i'], ['ı', 'i'], ['Ç', 'c'], ['ç', 'c'], ['Ğ', 'g'], ['ğ', 'g'], ['Ö', 'o'], ['ö', 'o'],
+    ['Ş', 's'], ['ş', 's'], ['Ü', 'u'], ['ü', 'u'], ['Â', 'a'], ['â', 'a'], ['Î', 'i'], ['î', 'i'], ['Û', 'u'], ['û', 'u'],
+    ['  ', ' '], ['  ', ' '], ['  ', ' '],
+  ];
+  return `trim(lower(${pairs.reduce((sql, [from, to]) => `replace(${sql}, '${from}', '${to}')`, `trim(${column})`)}))`;
+}
+
 const MIGRATIONS: string[] = [
   `
   CREATE TABLE kurum_ayarlari (
@@ -214,6 +227,28 @@ const MIGRATIONS: string[] = [
 
   DROP TABLE duyuru_siniflari; DROP TABLE bildirimler; DROP TABLE duyurular; DROP TABLE yoklamalar; DROP TABLE ders_kayitlari; DROP TABLE ogrenci_veli; DROP TABLE sinif_kayitlari; DROP TABLE ogrenciler; DROP TABLE veliler; DROP TABLE dersler; DROP TABLE siniflar; DROP TABLE donemler; DROP TABLE oturumlar; DROP TABLE kullanicilar; DROP TABLE kurum_ayarlari;
   `,
+  // 4: Schools become their own table; students point to it. Existing names are merged by search key.
+  `
+  CREATE TABLE schools (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    search_key TEXT NOT NULL UNIQUE
+  );
+  -- Each school keeps its most common spelling (ties: the earliest student's), with inner spaces collapsed.
+  INSERT INTO schools (name, search_key)
+    SELECT replace(replace(replace(spelling, '  ', ' '), '  ', ' '), '  ', ' '), search_key
+    FROM (
+      SELECT trim(school) AS spelling, ${sqlSearchKey('school')} AS search_key,
+        ROW_NUMBER() OVER (PARTITION BY ${sqlSearchKey('school')} ORDER BY COUNT(*) DESC, MIN(id)) AS rank
+      FROM students WHERE trim(school) != '' GROUP BY trim(school)
+    )
+    WHERE rank = 1
+    ORDER BY search_key;
+  ALTER TABLE students ADD COLUMN school_id INTEGER REFERENCES schools(id);
+  UPDATE students SET school_id = (SELECT id FROM schools WHERE search_key = ${sqlSearchKey('students.school')});
+  ALTER TABLE students DROP COLUMN school;
+  CREATE INDEX idx_students_school ON students(school_id);
+  `,
 ];
 
 function applyMigrations(d: DatabaseSync) {
@@ -256,8 +291,17 @@ export function withTransaction<T>(fn: () => T): T {
 
 type Param = string | number | null;
 
+/**
+ * snake_case columns → camelCase keys. `class` is reserved in TypeScript, so `class_*` columns become `classroom*`
+ * (class_id → classroomId), matching the Classroom type and docs/GLOSSARY.md.
+ */
 function camelize(row: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(row).map(([key, value]) => [key.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase()), value]));
+  return Object.fromEntries(
+    Object.entries(row).map(([key, value]) => [
+      key.replace(/^class_/, 'classroom_').replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase()),
+      value,
+    ]),
+  );
 }
 
 export function queryAll<T>(sql: string, ...p: Param[]): T[] {

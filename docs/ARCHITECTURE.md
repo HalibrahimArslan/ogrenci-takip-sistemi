@@ -71,7 +71,8 @@ Kod, dosya, veritabanı ve URL adları İngilizcedir. Kullanıcıya görünen me
 | institution_settings | institution_name | Tek satır |
 | users | first_name, last_name, username, phone, password_hash, role (`admin` / `teacher`), is_active | Şifre scrypt + tuz |
 | sessions | token, user_id, expires_at | `session` çerezindeki oturum |
-| students | class_id, student_number, first_name, last_name, national_id, school, address, parent_status, is_active | `school` öğrencinin gittiği okuldur |
+| students | class_id, student_number, first_name, last_name, national_id, school_id, address, parent_status, is_active | `school_id` öğrencinin gittiği okul (schools) |
+| schools | name, search_key (benzersiz) | Öğrencilerin gittiği okullar. `search_key` büyük/küçük harf, Türkçe karakter ve boşluk farkını yok sayar (`src/lib/text.ts` searchKey); aynı okul iki kez eklenmez |
 | guardians | first_name, last_name, phone, receives_sms | |
 | student_guardians | student_id, guardian_id, relationship | Çoka-çok |
 | subjects | name | Ders listesi |

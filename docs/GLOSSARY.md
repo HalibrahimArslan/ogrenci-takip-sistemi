@@ -35,7 +35,7 @@ Kod, dosya, URL ve veritabanı adlarında İngilizce kullanılır. Kullanıcıya
 | aktif | is_active | Etkinlik bayrağı |
 | okul_no | student_number | Öğrenci numarası |
 | tc | national_id | Ulusal kimlik numarası |
-| okul | school | Öğrencinin okulu |
+| okul | school_id → schools | Öğrencinin okulu (ayrı tablo; göç 4) |
 | adres | address | Adres |
 | anne_baba_durumu | parent_status | Ebeveyn durumu |
 | sinif_id | class_id | Sınıf ilişkisi |
@@ -313,7 +313,7 @@ Bildirim sonucu için mevcut kodda kullanılan ek değerler de taşınırken ayn
 | aktif | isActive | Kullanıcı |
 | okul_no | studentNumber | Öğrenci |
 | tc | nationalId | Öğrenci |
-| okul | school | Öğrenci |
+| okul | schoolId / newSchool | Öğrenci (combobox: var olan okulun id'si ya da yeni okul adı) |
 | sinif_id | classId | Öğrenci, ders kaydı |
 | adres | address | Öğrenci |
 | anne_baba_durumu | parentStatus | Öğrenci |

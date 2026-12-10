@@ -2,22 +2,13 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FieldMetadata } from '@conform-to/react';
+import { searchKey } from '@/lib/text';
 import { FieldError, Icon } from './ui';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ConformField = FieldMetadata<any, any, string[]>;
 
 export type ComboboxOption = { value: string; label: string; hint?: string };
-
-/** Case- and accent-insensitive key for Turkish text ("Atatürk" matches "ataturk"). */
-function searchKey(text: string): string {
-  return text
-    .toLocaleLowerCase('tr')
-    .replace(/ı/g, 'i')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .trim();
-}
 
 /** Sets a hidden input's value and fires the events Conform validates on. */
 function setHiddenValue(input: HTMLInputElement | null, value: string) {

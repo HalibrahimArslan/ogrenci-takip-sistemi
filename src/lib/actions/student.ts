@@ -8,6 +8,7 @@ import { isClassroomActive } from '../queries';
 import { parseWithZod } from '@conform-to/zod/v4';
 import type { SubmissionResult } from '@conform-to/react';
 import { studentSchema, guardianSchema } from '../schemas';
+import { capitalizeWords, searchKey } from '../text';
 
 export async function saveStudent(id: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
   await requireAdmin();
@@ -17,14 +18,24 @@ export async function saveStudent(id: number | null, _: SubmissionResult<string[
   const fieldErrors: Record<string, string[]> = {};
   if (queryOne('SELECT id FROM students WHERE national_id = ? AND id != ?', v.nationalId, id ?? 0)) fieldErrors.nationalId = ['Bu TC ile kayıtlı bir öğrenci var.'];
   if (!isClassroomActive(v.classroomId)) fieldErrors.classroomId = ['Sınıf seçin.'];
+  if (v.schoolId && !queryOne('SELECT id FROM schools WHERE id = ?', v.schoolId)) fieldErrors.schoolId = ['Okulu listeden seçin.'];
   if (Object.keys(fieldErrors).length) return result.reply({ fieldErrors });
 
-  const values = [v.classroomId, v.studentNumber, v.firstName, v.lastName, v.nationalId, v.school, v.address, v.parentStatus] as const;
+  // A typed school that already exists (same search key) is reused instead of duplicated.
+  const schoolId =
+    v.schoolId ??
+    withTransaction(() => {
+      const name = capitalizeWords(v.newSchool ?? '');
+      const key = searchKey(name);
+      return queryOne<{ id: number }>('SELECT id FROM schools WHERE search_key = ?', key)?.id ?? execute('INSERT INTO schools (name, search_key) VALUES (?, ?)', name, key).id;
+    });
+
+  const values = [v.classroomId, v.studentNumber, v.firstName, v.lastName, v.nationalId, schoolId, v.address, v.parentStatus] as const;
   if (id) {
     const currentStudent = queryOne<{ classroomId: number }>('SELECT class_id FROM students WHERE id = ?', id);
     withTransaction(() => {
       execute(
-        'UPDATE students SET class_id = ?, student_number = ?, first_name = ?, last_name = ?, national_id = ?, school = ?, address = ?, parent_status = ? WHERE id = ?',
+        'UPDATE students SET class_id = ?, student_number = ?, first_name = ?, last_name = ?, national_id = ?, school_id = ?, address = ?, parent_status = ? WHERE id = ?',
         ...values, id,
       );
       // Sınıf değiştiyse sınıf kaydı geçmişi güncellenir.
@@ -38,7 +49,7 @@ export async function saveStudent(id: number | null, _: SubmissionResult<string[
   }
   const r = withTransaction(() => {
     const newStudent = execute(
-      'INSERT INTO students (class_id, student_number, first_name, last_name, national_id, school, address, parent_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO students (class_id, student_number, first_name, last_name, national_id, school_id, address, parent_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       ...values,
     );
     execute('INSERT INTO enrollments (student_id, class_id) VALUES (?, ?)', newStudent.id, v.classroomId);

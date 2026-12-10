@@ -20,8 +20,9 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
   const matchingIds = classrooms.map((s) => s.id).filter((id) => !classroom || id === classroom);
   const students = matchingIds.length
     ? queryAll<Student & { guardianCount: number }>(
-        `SELECT o.*, s.name AS classroom_name, (SELECT COUNT(*) FROM student_guardians ov WHERE ov.student_id = o.id) AS guardian_count
-         FROM students o JOIN classes s ON s.id = o.class_id
+        `SELECT o.*, s.name AS classroom_name, sc.name AS school_name,
+           (SELECT COUNT(*) FROM student_guardians ov WHERE ov.student_id = o.id) AS guardian_count
+         FROM students o JOIN classes s ON s.id = o.class_id LEFT JOIN schools sc ON sc.id = o.school_id
          WHERE o.class_id IN (${matchingIds.map(() => '?').join(',')}) AND o.is_active = ?
          ORDER BY s.name, CAST(o.student_number AS INTEGER), o.first_name`,
         ...matchingIds,
@@ -122,7 +123,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
                       ) : null}
                     </td>
                     <td className="px-4 py-3">{o.classroomName}</td>
-                    <td className="hidden max-w-56 truncate px-4 py-3 text-muted lg:table-cell">{o.school}</td>
+                    <td className="hidden max-w-56 truncate px-4 py-3 text-muted lg:table-cell">{o.schoolName}</td>
                     {admin ? <td className="px-4 py-3 text-muted tabular-nums">{maskNationalId(o.nationalId)}</td> : null}
                     <td className="px-4 py-3 text-right tabular-nums">
                       {o.guardianCount ? o.guardianCount : <Badge tone="warning">Yok</Badge>}

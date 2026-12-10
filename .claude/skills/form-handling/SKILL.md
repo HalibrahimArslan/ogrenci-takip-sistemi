@@ -16,7 +16,7 @@ Reference implementations: `src/components/ClassroomForm.tsx` + `saveClassroom`,
 | Schemas | `src/lib/schemas.ts` (one file; split by domain only when it grows large) | English identifiers: `classroomSchema`, `studentSchema` |
 | Server Actions | `src/lib/actions/*.ts` | English identifiers (`saveClassroom`) |
 | Form components | `src/components/*Form.tsx` | English (`ClassroomForm`), see `component-naming` |
-| Field components | `src/components/ui.tsx` (`TextField`, `TextArea`, `ChipGroup`), `src/components/DateField.tsx` | English |
+| Field components | `src/components/ui.tsx` (`TextField`, `TextArea`, `ChipGroup`), `src/components/DateField.tsx`, `src/components/Combobox.tsx` | English |
 
 `schemas.ts` must stay importable from client components: no `server-only`, no `db`, no `session` imports.
 
@@ -76,6 +76,7 @@ return (
 - Keep `noValidate`: Conform validates; browser bubbles would duplicate the messages.
 - Forms must still work without JavaScript: keep `action={action}` and real `<input>` names; never make submit depend on client state.
 - **Dates:** never `<input type="date">`. Use `DateField` from `src/components/DateField.tsx` (Turkish calendar popover, submits `YYYY-MM-DD`): `<DateField label="Başlangıç" field={fields.startDate} min="2026-01-01" max={today} />`. In the schema keep dates as `z.iso.date()` strings (or `z.string().regex(/^\d{4}-\d{2}-\d{2}$/)`) so client and server see the same value.
+- **Searchable choice from a long list** (schools, and anything with more than ~8 options): use `Combobox` from `src/components/Combobox.tsx`, never a `<select>` or a long `ChipGroup`. For "pick one or add a new one", pass `createName`: the form then submits either the chosen id under `field` or the typed text under `createName`. Validate "one of the two" in the schema with `superRefine`, and in the action reuse an existing row with the same `searchKey` (`src/lib/text.ts`) before inserting. Reference: `StudentForm` + `saveStudent` + `studentSchema`.
 - For another custom control that is not a native input, follow `DateField`: keep the value in a hidden input with the field name and dispatch `input` and `change` events on it when it changes, so Conform validates.
 
 ## Checks

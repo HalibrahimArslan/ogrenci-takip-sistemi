@@ -132,7 +132,7 @@ veliler (Ara, SMS, kaldır; satıra dokununca düzenle), "+ Veli ekle"; devamsı
 | Öğrenci no | Zorunlu, 1–6 rakam | "Öğrenci numarasını girin." |
 | Ad / Soyad | Zorunlu, 2–50, yalnızca harf | "Ad en az 2 harf olmalı." |
 | TC kimlik no | 11 hane, ilk hane 0 değil, algoritma, benzersiz | "TC kimlik numarası geçersiz." / "Bu TC ile kayıtlı bir öğrenci var." |
-| Gittiği okul | Zorunlu, en az 3 karakter | "Öğrencinin gittiği okulu girin." |
+| Gittiği okul | Zorunlu. Arama yapılabilen listeden seçilir; listede yoksa yazılan ad "… okulunu ekle" ile eklenir (en az 3 harf, baş harfler büyütülür, aynı okul farklı yazılsa da tekrar eklenmez) | "Öğrencinin gittiği okulu seçin ya da yazın." |
 | Sınıf | Zorunlu | "Sınıf seçin." |
 | Anne-baba durumu | Zorunlu | "Anne-baba durumunu seçin." |
 | Adres | 10–300 karakter, sonuna ilçe / il | "Adres en az 10 karakter olmalı." |

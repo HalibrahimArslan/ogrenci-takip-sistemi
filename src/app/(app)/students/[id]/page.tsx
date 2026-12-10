@@ -57,7 +57,7 @@ export default async function StudentDetailPage({ params }: PageProps<'/students
         ) : null}
         <div className="py-3">
           <div className="text-xs text-muted">Gittiği okul</div>
-          <div className="font-medium">{o.school || '—'}</div>
+          <div className="font-medium">{o.schoolName || '—'}</div>
         </div>
         {admin ? (
           <>

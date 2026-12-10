@@ -29,7 +29,9 @@ export interface Student {
   firstName: string;
   lastName: string;
   nationalId: string;
-  school: string;
+  schoolId: number | null;
+  /** Joined from schools; present on queries that select it. */
+  schoolName?: string | null;
   address: string;
   parentStatus: string;
   isActive: number;

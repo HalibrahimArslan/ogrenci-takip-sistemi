@@ -66,7 +66,7 @@ export function listClassroomStudents(classroomId: number): Student[] {
 }
 
 export function student(id: number): Student | undefined {
-  return queryOne<Student>(`SELECT o.*, o.class_id AS classroom_id, s.name AS classroom_name FROM students o JOIN classes s ON s.id = o.class_id WHERE o.id = ?`, id);
+  return queryOne<Student>(`SELECT o.*, s.name AS classroom_name, sc.name AS school_name FROM students o JOIN classes s ON s.id = o.class_id LEFT JOIN schools sc ON sc.id = o.school_id WHERE o.id = ?`, id);
 }
 
 export function listStudentGuardians(studentId: number): Guardian[] {
@@ -129,6 +129,14 @@ export function getAbsenceCounts(studentId: number): Record<AttendanceStatus, nu
     (row) => (r[row.status] = row.count),
   );
   return r;
+}
+
+/** Schools for the student form's combobox, with how many active students attend each. */
+export function listSchools() {
+  return queryAll<{ id: number; name: string; studentCount: number }>(
+    `SELECT sc.id, sc.name, (SELECT COUNT(*) FROM students o WHERE o.school_id = sc.id AND o.is_active = 1) AS student_count
+     FROM schools sc ORDER BY sc.name COLLATE NOCASE`,
+  );
 }
 
 export function listSubjects() {

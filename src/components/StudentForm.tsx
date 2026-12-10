@@ -8,9 +8,18 @@ import { studentSchema } from '@/lib/schemas';
 import { PARENT_STATUSES, type Student } from '@/lib/types';
 import { PARENT_STATUS_LABELS } from '@/lib/labels';
 import { SubmitButton } from './SubmitButton';
+import { Combobox } from './Combobox';
 import { FieldError, TextField, StickyActionBar, ChipGroup, Card, TextArea } from './ui';
 
-export function StudentForm({ student, classrooms }: { student?: Student; classrooms: { id: number; name: string }[] }) {
+export function StudentForm({
+  student,
+  classrooms,
+  schools,
+}: {
+  student?: Student;
+  classrooms: { id: number; name: string }[];
+  schools: { id: number; name: string; studentCount: number }[];
+}) {
   const [lastResult, action] = useActionState(saveStudent.bind(null, student?.id ?? null), undefined);
   const [form, fields] = useForm({
     lastResult,
@@ -19,7 +28,7 @@ export function StudentForm({ student, classrooms }: { student?: Student; classr
       firstName: student?.firstName ?? '',
       lastName: student?.lastName ?? '',
       nationalId: student?.nationalId ?? '',
-      school: student?.school ?? '',
+      schoolId: student?.schoolId ? String(student.schoolId) : '',
       classroomId: student ? String(student.classroomId) : classrooms.length === 1 ? String(classrooms[0].id) : '',
       address: student?.address ?? '',
       parentStatus: student?.parentStatus ?? '',
@@ -37,7 +46,16 @@ export function StudentForm({ student, classrooms }: { student?: Student; classr
           <TextField label="Soyad" field={fields.lastName} maxLength={50} />
         </div>
         <TextField label="TC kimlik no" field={fields.nationalId} inputMode="numeric" maxLength={11} autoComplete="off" />
-        <TextField label="Gittiği okul" field={fields.school} placeholder="örn. Atatürk Ortaokulu" maxLength={100} />
+        <Combobox
+          label="Gittiği okul"
+          field={fields.schoolId}
+          createName={fields.newSchool.name}
+          error={fields.schoolId.errors?.[0] ?? fields.newSchool.errors?.[0]}
+          options={schools.map((s) => ({ value: String(s.id), label: s.name, hint: s.studentCount ? `${s.studentCount} öğrenci` : undefined }))}
+          createLabel={(text) => `“${text}” okulunu ekle`}
+          placeholder="Okul adını yazın"
+          emptyText="Bu adla okul yok"
+        />
       </Card>
       <Card className="space-y-4 p-4">
         <ChipGroup label="Sınıf" field={fields.classroomId} options={classrooms.map((s) => ({ label: s.name, value: s.id }))} />

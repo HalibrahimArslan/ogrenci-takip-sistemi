@@ -2,6 +2,8 @@
 // Kullanım:  npm run seed:demo          (DB_PATH ile başka dosya seçilebilir)
 // Yalnızca ekler, mevcut kayıtları silmez. İkinci kez çalıştırılırsa hiçbir şey yapmaz.
 // Öğretmen hesaplarının şifresi data/demo-giris.txt dosyasına yazılır (git dışında).
+// Veliler: gerçek kişileri aramamak için rastgele numara ÜRETİLMEZ. Tüm öğrenciler tek bir "Demo Veli"ye bağlanır;
+// numarası DEMO_PHONE ortam değişkeninden alınır (ör. DEMO_PHONE=05XXXXXXXXX npm run seed:demo). Verilmezse veli eklenmez.
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, scryptSync } from 'node:crypto';
 import { existsSync, writeFileSync } from 'node:fs';
@@ -33,6 +35,12 @@ if (queryOne("SELECT id FROM users WHERE username = 'demo.zeynep'")) {
 
 let seed = 20261210;
 const random = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+/** Same key as src/lib/text.ts searchKey: case-, accent- and spacing-insensitive. */
+const searchKey = (text) => text.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+/** Returns the school's id, adding it when no school with the same search key exists. */
+const schoolId = (name) =>
+  queryOne('SELECT id FROM schools WHERE search_key = ?', searchKey(name))?.id ?? execute('INSERT INTO schools (name, search_key) VALUES (?, ?)', name, searchKey(name));
+const OTHER_SCHOOLS = ['Yunus Emre Ortaokulu', 'Cumhuriyet Ortaokulu', 'Işıklar Ortaokulu', 'Atatürk Ortaokulu'];
 const pick = (items) => items[Math.floor(random() * items.length)];
 const twoDigits = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${twoDigits(d.getMonth() + 1)}-${twoDigits(d.getDate())}`;
@@ -52,8 +60,11 @@ function generateNationalId(sequence) {
   return d.join('');
 }
 
-let phoneSequence = 0;
-const phone = () => `05${pick(['32', '33', '35', '42', '44', '53', '54', '55'])}${String(1000000 + phoneSequence++ * 7331).slice(-7)}`;
+const DEMO_PHONE = (process.env.DEMO_PHONE ?? '').replace(/\D/g, '');
+if (DEMO_PHONE && !/^05\d{9}$/.test(DEMO_PHONE)) {
+  console.error('DEMO_PHONE 05XXXXXXXXX biçiminde olmalı.');
+  process.exit(1);
+}
 
 /** Bugünden geriye doğru hafta içi günler (bugün dahil), en eskiden yeniye. */
 function weekdays(count) {
@@ -71,8 +82,6 @@ function weekdays(count) {
 const GIRL_NAMES = ['Zeynep', 'Elif', 'Defne', 'Ecrin', 'Asel', 'Nehir', 'Azra', 'Eylül', 'Duru', 'Mira', 'Ela', 'Yağmur', 'Beren', 'Ada', 'İpek', 'Su'];
 const BOY_NAMES = ['Yusuf', 'Eymen', 'Ömer', 'Mustafa', 'Kerem', 'Aras', 'Emir', 'Alparslan', 'Miraç', 'Göktuğ', 'Efe', 'Berat', 'Kuzey', 'Çınar', 'Arda', 'Batuhan'];
 const LAST_NAMES = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Yıldırım', 'Öztürk', 'Aydın', 'Özdemir', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt', 'Özkan', 'Şimşek', 'Polat', 'Erdoğan', 'Güneş', 'Aksoy'];
-const MOTHER_NAMES = ['Ayşe', 'Fatma', 'Emine', 'Hatice', 'Zehra', 'Merve', 'Esra', 'Büşra', 'Sevgi', 'Derya', 'Gülsüm', 'Özlem'];
-const FATHER_NAMES = ['Mehmet', 'Ahmet', 'Ali', 'Hüseyin', 'Hasan', 'İbrahim', 'Murat', 'Osman', 'Serkan', 'Emre', 'Kadir', 'Burak'];
 const ADDRESSES = ['Bahçelievler Mah. Gül Sok. No: 12', 'Yeşilyurt Mah. Lale Cad. No: 4/3', 'Kültür Mah. Çınar Sok. No: 27', 'Merkez Mah. İstiklal Cad. No: 88/5'];
 
 const CLASSROOMS = [
@@ -127,6 +136,12 @@ try {
   let studentNumber = 100 + sequence;
   const students = [];
   let previousGuardian = null;
+  // Tek demo veli (varsa aynı numaralı veli yeniden kullanılır; telefon benzersizdir).
+  const demoGuardianId = DEMO_PHONE
+    ? queryOne('SELECT id FROM guardians WHERE phone = ?', DEMO_PHONE)?.id ??
+      execute("INSERT INTO guardians (first_name, last_name, phone) VALUES ('Demo', 'Veli', ?)", DEMO_PHONE)
+    : null;
+  if (!demoGuardianId) console.warn('DEMO_PHONE verilmedi: velisiz devam ediliyor.');
   for (const s of classroomRecords) {
     for (let i = 0; i < s.studentCount; i++) {
       const isGirl = random() < 0.5;
@@ -135,23 +150,16 @@ try {
       const lastName = hasSibling ? previousGuardian.lastName : pick(LAST_NAMES);
       const nationalId = generateNationalId(sequence++);
       const id = execute(
-        'INSERT INTO students (class_id, student_number, first_name, last_name, national_id, school, address, parent_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        s.id, String(studentNumber++), firstName, lastName, nationalId, s.school, pick(ADDRESSES), random() < 0.85 ? 'together' : 'separated',
+        'INSERT INTO students (class_id, student_number, first_name, last_name, national_id, school_id, address, parent_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        s.id, String(studentNumber++), firstName, lastName, nationalId, schoolId(random() < 0.6 ? s.school : pick(OTHER_SCHOOLS)), pick(ADDRESSES), random() < 0.85 ? 'together' : 'separated',
       );
       execute('INSERT INTO enrollments (student_id, class_id, start_date) VALUES (?, ?, ?)', id, s.id, startDate);
 
-      if (hasSibling) {
-        execute('INSERT INTO student_guardians (student_id, guardian_id, relationship) VALUES (?, ?, ?)', id, previousGuardian.id, 'mother');
-      } else if (random() < 0.92) {
-        // Birkaç öğrencinin velisi bilerek eksik bırakılır (panelde "Velisi olmayan" görünsün).
-        const motherId = execute('INSERT INTO guardians (first_name, last_name, phone) VALUES (?, ?, ?)', pick(MOTHER_NAMES), lastName, phone());
-        execute('INSERT INTO student_guardians (student_id, guardian_id, relationship) VALUES (?, ?, ?)', id, motherId, 'mother');
-        if (random() < 0.5) {
-          const fatherId = execute('INSERT INTO guardians (first_name, last_name, phone, receives_sms) VALUES (?, ?, ?, ?)', pick(FATHER_NAMES), lastName, phone(), random() < 0.7 ? 1 : 0);
-          execute('INSERT INTO student_guardians (student_id, guardian_id, relationship) VALUES (?, ?, ?)', id, fatherId, 'father');
-        }
-        previousGuardian = { id: motherId, lastName };
+      // Birkaç öğrencinin velisi bilerek eksik bırakılır (panelde "Velisi olmayan" görünsün).
+      if (demoGuardianId && random() < 0.92) {
+        execute('INSERT INTO student_guardians (student_id, guardian_id, relationship) VALUES (?, ?, ?)', id, demoGuardianId, 'mother');
       }
+      previousGuardian = { lastName };
       students.push({ id, firstName, lastName, classroom: s });
     }
   }

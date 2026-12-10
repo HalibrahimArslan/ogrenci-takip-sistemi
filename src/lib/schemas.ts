@@ -111,10 +111,15 @@ export const studentSchema = z.object({
       const error = getNationalIdError(value);
       if (error) ctx.addIssue({ code: 'custom', message: error });
     }),
-  school: z.string({ error: 'Öğrencinin gittiği okulu girin.' }).trim().min(3, { error: 'Öğrencinin gittiği okulu girin.' }),
+  // The school combobox submits either an existing school's id or, for a school not in the list, its typed name.
+  schoolId: z.number().int().positive().optional(),
+  newSchool: z.string().trim().max(100, { error: 'Okul adı en fazla 100 karakter olabilir.' }).optional(),
   classroomId: z.number({ error: 'Sınıf seçin.' }),
   address: z.string({ error: 'Adres en az 10 karakter olmalı.' }).trim().min(10, { error: 'Adres en az 10 karakter olmalı.' }).max(300, { error: 'Adres en fazla 300 karakter olabilir.' }),
   parentStatus: z.enum(PARENT_STATUSES, { error: 'Anne-baba durumunu seçin.' }),
+}).superRefine((value, ctx) => {
+  if (!value.schoolId && !value.newSchool) ctx.addIssue({ code: 'custom', path: ['schoolId'], message: 'Öğrencinin gittiği okulu seçin ya da yazın.' });
+  else if (!value.schoolId && value.newSchool && value.newSchool.length < 3) ctx.addIssue({ code: 'custom', path: ['schoolId'], message: 'Okul adı en az 3 harf olmalı.' });
 });
 
 export function userSchema(id: number | null, isSelf: boolean) {
