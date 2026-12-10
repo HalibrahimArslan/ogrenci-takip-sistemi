@@ -5,6 +5,7 @@ import { whatsappAcik } from '@/lib/whatsapp';
 export const metadata = { title: 'Kurum' };
 
 const MENU: { href: string; title: string; subtitle: string; icon: IconName }[] = [
+  { href: '/kurum/ogrenci-durumu', title: 'Öğrenci durumu', subtitle: 'Tüm öğrenciler, devam oranları', icon: 'users' },
   { href: '/kurum/siniflar', title: 'Sınıflar', subtitle: 'Sınıf ekle, sınıf öğretmeni ata', icon: 'building' },
   { href: '/kurum/ogretmenler', title: 'Öğretmenler', subtitle: 'Hesap aç, şifre sıfırla', icon: 'users' },
   { href: '/kurum/dersler', title: 'Dersler', subtitle: 'Matematik, Türkçe…', icon: 'book' },
