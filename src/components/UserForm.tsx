@@ -49,7 +49,7 @@ export function UserForm({ user, isSelf }: { user?: Kullanici; isSelf: boolean }
         ) : null}
       </Card>
       <StickyActionBar>
-        <SubmitButton className="w-full">Kaydet</SubmitButton>
+        <SubmitButton>Kaydet</SubmitButton>
       </StickyActionBar>
     </form>
   );

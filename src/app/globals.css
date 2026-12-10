@@ -73,3 +73,18 @@ summary:focus-visible {
 @utility list-row {
   @apply flex min-h-14 items-center gap-3 border-b border-divider px-4 py-2 last:border-b-0;
 }
+
+/* Select fields: replace the native arrow (misaligned across browsers) with one aligned chevron. Issue #1 */
+select.field {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.125rem;
+  cursor: pointer;
+}
+select.field::-ms-expand {
+  display: none;
+}

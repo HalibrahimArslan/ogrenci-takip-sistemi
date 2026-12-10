@@ -29,7 +29,7 @@ export default async function AbsenceNotificationPage({ searchParams }: PageProp
   );
 
   return (
-    <>
+    <div className="max-w-3xl">
       <PageHeader title="Velilere bildirim" subtitle={`${sinif.ad} · ${kisaTarih(tarih)} · ${ogrenciler.length} öğrenci gelmedi`} backHref="/" />
       {sp.yeni ? (
         <div className="mb-3">
@@ -53,6 +53,6 @@ export default async function AbsenceNotificationPage({ searchParams }: PageProp
           }))}
         />
       )}
-    </>
+    </div>
   );
 }

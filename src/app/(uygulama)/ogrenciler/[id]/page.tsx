@@ -44,9 +44,11 @@ export default async function StudentDetailPage({ params }: PageProps<'/ogrencil
         }
       />
 
-      <Card className="divide-y divide-divider px-4">
+      <div className="lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-x-8">
+      <div>
+      <Card className="divide-y divide-divider px-4 py-1">
         {yonetici ? (
-          <div className="py-2">
+          <div className="py-2.5">
             <div className="text-xs text-muted">TC kimlik no</div>
             <MaskedValue masked={maskeTc(o.tc)} revealed={o.tc} />
           </div>
@@ -61,7 +63,7 @@ export default async function StudentDetailPage({ params }: PageProps<'/ogrencil
               <div className="text-xs text-muted">Anne-baba durumu</div>
               <div className="font-medium">{o.anne_baba_durumu}</div>
             </div>
-            <div className="py-2">
+            <div className="py-2.5">
               <div className="text-xs text-muted">Adres</div>
               <MaskedValue masked={maskeAdres(o.adres)} revealed={o.adres} seconds={30} />
             </div>
@@ -114,6 +116,9 @@ export default async function StudentDetailPage({ params }: PageProps<'/ogrencil
         </Card>
       )}
 
+      </div>
+
+      <aside aria-label="Devamsızlık" className="lg:sticky lg:top-8 lg:-mt-6">
       <Section title="Devamsızlık" />
       <div className="grid grid-cols-4 gap-2">
         {DURUMLAR.map((d) => (
@@ -147,6 +152,8 @@ export default async function StudentDetailPage({ params }: PageProps<'/ogrencil
           </ConfirmButton>
         </div>
       ) : null}
+      </aside>
+      </div>
     </>
   );
 }

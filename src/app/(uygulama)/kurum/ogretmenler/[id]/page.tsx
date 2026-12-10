@@ -12,9 +12,9 @@ export default async function EditTeacherPage({ params }: PageProps<'/kurum/ogre
   const k = kullanicilar().find((x) => x.id === id);
   if (!k) notFound();
   return (
-    <>
+    <div className="max-w-2xl">
       <PageHeader title={`${k.ad} ${k.soyad}`} subtitle={k.rol === 'yonetici' ? 'Yönetici' : 'Öğretmen'} backHref="/kurum/ogretmenler" />
       <UserForm user={k} isSelf={k.id === ben.id} />
-    </>
+    </div>
   );
 }

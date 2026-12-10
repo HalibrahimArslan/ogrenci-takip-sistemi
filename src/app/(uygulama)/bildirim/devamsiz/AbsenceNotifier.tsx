@@ -118,7 +118,7 @@ export function AbsenceNotifier({ classroomId, date, institutionName, whatsappEn
 
       {whatsappEnabled ? (
         <StickyActionBar>
-          <SubmitButton className="w-full" pendingLabel="Gönderiliyor…">
+          <SubmitButton pendingLabel="Gönderiliyor…">
             WhatsApp ile gönder ({toplam} veli)
           </SubmitButton>
         </StickyActionBar>

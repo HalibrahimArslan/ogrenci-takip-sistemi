@@ -45,7 +45,7 @@ export function GuardianForm({ studentId, guardian }: { studentId: number; guard
         </>
       ) : null}
       <StickyActionBar>
-        <SubmitButton className="w-full">{d.bagla ? 'Veliyi bağla' : 'Kaydet'}</SubmitButton>
+        <SubmitButton>{d.bagla ? 'Veliyi bağla' : 'Kaydet'}</SubmitButton>
       </StickyActionBar>
     </form>
   );

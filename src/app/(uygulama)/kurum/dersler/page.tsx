@@ -13,7 +13,7 @@ export default async function SubjectsPage() {
     'SELECT d.id, d.ad, (SELECT COUNT(*) FROM ders_kayitlari k WHERE k.ders_id = d.id) AS kayit FROM dersler d ORDER BY d.ad',
   );
   return (
-    <>
+    <div className="max-w-2xl">
       <PageHeader title="Dersler" subtitle="Ders kaydında seçilen ders listesi" backHref="/kurum" />
       <Card className="p-4">
         <SubjectForm />
@@ -44,6 +44,6 @@ export default async function SubjectsPage() {
           ))}
         </Card>
       )}
-    </>
+    </div>
   );
 }

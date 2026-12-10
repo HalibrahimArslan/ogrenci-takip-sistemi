@@ -8,7 +8,7 @@ export const metadata = { title: 'Kurum ayarları' };
 export default async function InstitutionSettingsPage() {
   await yoneticiGerekli();
   return (
-    <>
+    <div className="max-w-2xl">
       <PageHeader title="Kurum ayarları" backHref="/kurum" />
       <Card className="p-4">
         <InstitutionNameForm name={kurumAdi() ?? ''} />
@@ -27,6 +27,6 @@ export default async function InstitutionSettingsPage() {
         TC kimlik no, adres ve aile durumu kişisel veridir; yalnızca yöneticiler görür. Veritabanı dosyasının (data/ogrenci-takip.db) düzenli yedeğini alın ve sunucuya
         erişimi sınırlayın.
       </Notice>
-    </>
+    </div>
   );
 }

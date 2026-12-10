@@ -22,7 +22,7 @@ export default async function LessonDetailPage({ params }: PageProps<'/dersler/[
     kayit.sinif_id, kayit.ders_id, kayit.tarih, kayit.tarih, kayit.ders_saati,
   )?.konu;
   return (
-    <>
+    <div className="max-w-3xl">
       <PageHeader
         title="Ders kaydı"
         backHref="/dersler"
@@ -47,6 +47,6 @@ export default async function LessonDetailPage({ params }: PageProps<'/dersler/[
           </ConfirmButton>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }

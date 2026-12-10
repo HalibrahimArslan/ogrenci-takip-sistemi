@@ -10,7 +10,7 @@ export default async function TeachersPage() {
   await yoneticiGerekli();
   const s = siniflar();
   return (
-    <>
+    <div className="max-w-4xl">
       <PageHeader
         title="Öğretmenler"
         backHref="/kurum"
@@ -34,6 +34,6 @@ export default async function TeachersPage() {
           );
         })}
       </Card>
-    </>
+    </div>
   );
 }

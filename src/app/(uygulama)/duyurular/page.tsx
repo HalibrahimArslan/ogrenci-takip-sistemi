@@ -19,7 +19,7 @@ export default async function AnnouncementsPage() {
     ...(yonetici ? [] : [k.id]),
   );
   return (
-    <>
+    <div className="max-w-4xl">
       <PageHeader
         title="Duyurular"
         trailing={
@@ -44,6 +44,6 @@ export default async function AnnouncementsPage() {
           ))}
         </Card>
       )}
-    </>
+    </div>
   );
 }

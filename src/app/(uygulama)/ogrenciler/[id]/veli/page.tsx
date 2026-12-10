@@ -13,7 +13,7 @@ export default async function GuardianPage({ params, searchParams }: PageProps<'
   const sp = await searchParams;
   const veli = sp.veli ? ogrenciVelileri(o.id).find((v) => v.id === Number(sp.veli)) : undefined;
   return (
-    <>
+    <div className="max-w-2xl">
       <PageHeader title={veli ? 'Veliyi düzenle' : 'Veli ekle'} subtitle={`${o.ad} ${o.soyad}`} backHref={`/ogrenciler/${o.id}`} />
       {sp.yeni ? (
         <div className="mb-3">
@@ -21,6 +21,6 @@ export default async function GuardianPage({ params, searchParams }: PageProps<'
         </div>
       ) : null}
       <GuardianForm key={veli?.id ?? 'yeni'} studentId={o.id} guardian={veli} />
-    </>
+    </div>
   );
 }

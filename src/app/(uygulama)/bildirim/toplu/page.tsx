@@ -22,7 +22,7 @@ export default async function BulkNotificationPage({ searchParams }: PageProps<'
     );
   }
   return (
-    <>
+    <div className="max-w-3xl">
       <PageHeader title={v.baslik} subtitle={`${v.alicilar.length} veli`} backHref={geri} />
       <Card className="mb-3 space-y-1 p-4">
         <div className="text-sm font-medium text-muted">Mesaj</div>
@@ -41,6 +41,6 @@ export default async function BulkNotificationPage({ searchParams }: PageProps<'
           recipients={v.alicilar.map((a) => ({ veliId: a.veli_id, ad: a.ad, telefon: a.telefon }))}
         />
       )}
-    </>
+    </div>
   );
 }

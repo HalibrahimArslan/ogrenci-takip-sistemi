@@ -18,7 +18,8 @@ export default async function ClassroomsPage({ searchParams }: PageProps<'/kurum
   return (
     <>
       <PageHeader title="Sınıflar" backHref="/kurum" />
-      <Card className="p-4">
+      <div className="lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-x-8">
+      <Card className="p-4 lg:sticky lg:top-8 lg:p-5">
         <h2 className="mb-3 text-lg font-semibold">{duzenlenen ? `${duzenlenen.ad} sınıfını düzenle` : 'Yeni sınıf'}</h2>
         {sp.hata ? (
           <div className="mb-3">
@@ -37,6 +38,7 @@ export default async function ClassroomsPage({ searchParams }: PageProps<'/kurum
           </div>
         ) : null}
       </Card>
+      <div className="lg:-mt-6">
       <Section title={`Sınıflar (${liste.length})`} />
       {liste.length === 0 ? (
         <EmptyState message="Henüz sınıf yok." />
@@ -47,6 +49,8 @@ export default async function ClassroomsPage({ searchParams }: PageProps<'/kurum
           ))}
         </Card>
       )}
+      </div>
+      </div>
     </>
   );
 }

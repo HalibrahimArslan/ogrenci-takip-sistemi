@@ -43,7 +43,7 @@ export function BulkNotifier({ source, whatsappEnabled, kind, message, announcem
           </Notice>
         ) : null}
         <StickyActionBar>
-          <SubmitButton className="w-full" pendingLabel="Gönderiliyor…">
+          <SubmitButton pendingLabel="Gönderiliyor…">
             WhatsApp ile gönder ({recipients.length} veli)
           </SubmitButton>
         </StickyActionBar>

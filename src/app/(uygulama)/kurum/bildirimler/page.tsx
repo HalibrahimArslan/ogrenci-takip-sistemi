@@ -24,7 +24,7 @@ export default async function NotificationHistoryPage({ searchParams }: PageProp
     ...(tur ? [tur] : []),
   );
   return (
-    <>
+    <div className="max-w-4xl">
       <PageHeader title="Bildirim geçmişi" subtitle="Son 300 kayıt" backHref="/kurum" />
       <div className="mb-3">
         <Notice>SMS bağlantısıyla açılan mesajların iletildiği doğrulanamaz. WhatsApp kayıtları Meta&apos;nın kabul yanıtını gösterir.</Notice>
@@ -60,6 +60,6 @@ export default async function NotificationHistoryPage({ searchParams }: PageProp
           ))}
         </Card>
       )}
-    </>
+    </div>
   );
 }

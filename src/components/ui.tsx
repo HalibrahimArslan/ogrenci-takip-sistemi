@@ -37,14 +37,14 @@ export function Icon({ name, className = 'size-5' }: { name: IconName; className
 
 export function PageHeader({ title, subtitle, backHref, trailing }: { title: string; subtitle?: ReactNode; backHref?: string; trailing?: ReactNode }) {
   return (
-    <header className="mb-4 flex items-start gap-2">
+    <header className="mb-4 flex items-start gap-2 md:mb-6">
       {backHref ? (
         <Link href={backHref} aria-label="Geri" className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-divider">
           <Icon name="chevronLeft" className="size-6" />
         </Link>
       ) : null}
       <div className="min-w-0 flex-1 pt-1.5">
-        <h1 className="text-2xl/8 font-bold text-balance text-ink">{title}</h1>
+        <h1 className="text-2xl/8 font-bold text-balance text-ink md:text-[1.75rem]/9">{title}</h1>
         {subtitle ? <div className="mt-0.5 text-sm text-muted">{subtitle}</div> : null}
       </div>
       {trailing ? <div className="shrink-0">{trailing}</div> : null}
@@ -218,7 +218,7 @@ export function ChipGroup({
 /** Sticky save bar under a form (within thumb reach on phones). */
 export function StickyActionBar({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-6 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur md:bottom-0 md:mx-0 md:rounded-card md:border md:px-4">
+    <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-6 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur md:bottom-4 md:mx-0 md:flex md:justify-end md:rounded-card md:border md:px-4 md:shadow-[0_4px_16px_rgba(17,24,39,0.08)] [&>*]:w-full md:[&>*]:w-auto md:[&>*]:min-w-56">
       {children}
     </div>
   );

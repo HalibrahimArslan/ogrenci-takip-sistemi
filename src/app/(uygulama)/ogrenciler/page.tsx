@@ -19,8 +19,9 @@ export default async function StudentsPage({ searchParams }: PageProps<'/ogrenci
   const siniflar = yetkiliSiniflar(k);
   const idler = siniflar.map((s) => s.id).filter((id) => !sinif || id === sinif);
   const ogrenciler = idler.length
-    ? hepsi<Ogrenci>(
-        `SELECT o.*, s.ad AS sinif_adi FROM ogrenciler o JOIN siniflar s ON s.id = o.sinif_id
+    ? hepsi<Ogrenci & { veli_sayisi: number }>(
+        `SELECT o.*, s.ad AS sinif_adi, (SELECT COUNT(*) FROM ogrenci_veli ov WHERE ov.ogrenci_id = o.id) AS veli_sayisi
+         FROM ogrenciler o JOIN siniflar s ON s.id = o.sinif_id
          WHERE o.sinif_id IN (${idler.map(() => '?').join(',')}) AND o.aktif = ?
          ORDER BY s.ad, CAST(o.okul_no AS INTEGER), o.ad`,
         ...idler,
@@ -44,16 +45,16 @@ export default async function StudentsPage({ searchParams }: PageProps<'/ogrenci
           ) : undefined
         }
       />
-      <form className="mb-4 space-y-3" role="search">
-        <div className="flex gap-2">
+      <form className="mb-4 space-y-3 md:flex md:items-center md:gap-2 md:space-y-0" role="search">
+        <div className="flex gap-2 md:flex-1">
           <label htmlFor="q" className="sr-only">
             Ara
           </label>
-          <input id="q" name="q" defaultValue={q} className="field" placeholder={yonetici ? 'Ad, soyad, öğrenci no veya TC son 4 hane' : 'Ad, soyad veya öğrenci no'} />
-          <button className="btn-secondary">Ara</button>
+          <input id="q" name="q" defaultValue={q} className="field" placeholder={yonetici ? 'Ad, soyad, no veya TC son 4 hane' : 'Ad, soyad veya öğrenci no'} />
+          <button className="btn-secondary md:hidden">Ara</button>
         </div>
         {siniflar.length > 1 || yonetici ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 md:flex-nowrap">
             {siniflar.length > 1 ? (
               <select name="sinif" defaultValue={sinif || ''} className="field w-auto min-w-32" aria-label="Sınıf">
                 <option value="">Tüm sınıflar</option>
@@ -72,6 +73,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/ogrenci
             ) : null}
           </div>
         ) : null}
+        <button className="btn-secondary hidden md:inline-flex">Ara</button>
       </form>
 
       {siniflar.length === 0 ? (
@@ -92,7 +94,45 @@ export default async function StudentsPage({ searchParams }: PageProps<'/ogrenci
       ) : (
         <>
           <p className="mb-2 text-xs text-muted">{liste.length} öğrenci</p>
-          <Card className="overflow-hidden">
+          {/* Tablet and desktop: a scannable table; phones keep the compact list below. */}
+          <Card className="hidden overflow-hidden md:block">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-divider bg-surface-muted text-xs font-semibold text-muted">
+                <tr>
+                  <th scope="col" className="w-20 px-4 py-3">No</th>
+                  <th scope="col" className="px-4 py-3">Ad soyad</th>
+                  <th scope="col" className="px-4 py-3">Sınıf</th>
+                  <th scope="col" className="hidden px-4 py-3 lg:table-cell">Gittiği okul</th>
+                  {yonetici ? <th scope="col" className="px-4 py-3">TC kimlik no</th> : null}
+                  <th scope="col" className="px-4 py-3 text-right">Veli</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-divider">
+                {liste.map((o) => (
+                  <tr key={o.id} className="relative hover:bg-surface-muted">
+                    <td className="px-4 py-3 text-muted tabular-nums">{o.okul_no}</td>
+                    <td className="px-4 py-3 font-medium">
+                      <Link href={`/ogrenciler/${o.id}`} className="after:absolute after:inset-0">
+                        {o.ad} {o.soyad}
+                      </Link>
+                      {pasif ? (
+                        <span className="ml-2">
+                          <Badge tone="danger">Pasif</Badge>
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-3">{o.sinif_adi}</td>
+                    <td className="hidden max-w-56 truncate px-4 py-3 text-muted lg:table-cell">{o.okul}</td>
+                    {yonetici ? <td className="px-4 py-3 text-muted tabular-nums">{maskeTc(o.tc)}</td> : null}
+                    <td className="px-4 py-3 text-right tabular-nums">
+                      {o.veli_sayisi ? o.veli_sayisi : <Badge tone="warning">Yok</Badge>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+          <Card className="overflow-hidden md:hidden">
             {liste.map((o) => (
               <ListRow
                 key={o.id}

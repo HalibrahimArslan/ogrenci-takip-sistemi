@@ -17,19 +17,22 @@ export default async function HomePage() {
 
   return (
     <>
-      <div className="mb-4">
+      <div className="mb-4 md:mb-6">
         <p className="text-sm text-muted">{uzunTarih(tarih)}</p>
-        <h1 className="text-2xl/8 font-bold">{yonetici ? kurumAdi() : `${selamla()}, ${k.ad}`}</h1>
+        <h1 className="text-2xl/8 font-bold md:text-[1.75rem]/9">{yonetici ? kurumAdi() : `${selamla()}, ${k.ad}`}</h1>
       </div>
 
       {yonetici ? (
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:gap-4">
           <StatCard value={yoklar.length} label="Bugün devamsız" colorClass="text-absent" />
           <StatCard value={alinmayan.length} label="Yoklaması alınmadı" colorClass="text-late" />
           <StatCard value={bekleyen} label="Bildirim bekleyen" colorClass="text-primary" />
         </div>
       ) : null}
 
+      {/* Wide screens: attendance on the left, today's absentees and lessons on the right. */}
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8">
+      <section aria-label={yonetici ? 'Sınıfların yoklaması' : 'Yoklama'}>
       <Section title={yonetici ? 'Sınıfların yoklaması' : 'Yoklama'} />
       {ozet.length === 0 ? (
         <Card>
@@ -54,7 +57,7 @@ export default async function HomePage() {
           </Card>
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {ozet.map((o) => (
             <Card key={o.sinif.id} className="flex flex-col gap-3 p-4">
               <div className="flex items-center justify-between gap-2">
@@ -100,6 +103,9 @@ export default async function HomePage() {
         </Card>
       )}
 
+      </section>
+
+      <section aria-label="Bugünkü dersler">
       <Section
         title={yonetici ? 'Bugün girilen dersler' : 'Bugünkü ders kayıtlarım'}
         trailing={
@@ -117,13 +123,15 @@ export default async function HomePage() {
           ))}
         </Card>
       )}
+      </section>
+      </div>
     </>
   );
 }
 
 function StatCard({ value, label, colorClass }: { value: number; label: string; colorClass: string }) {
   return (
-    <Card className="p-3 sm:p-4">
+    <Card className="p-3 sm:p-4 lg:p-5">
       <div className={`text-3xl font-bold tabular-nums ${colorClass}`}>{value}</div>
       <div className="text-xs/4 text-muted sm:text-sm">{label}</div>
     </Card>

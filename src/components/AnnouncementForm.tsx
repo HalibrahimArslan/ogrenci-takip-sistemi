@@ -43,7 +43,7 @@ export function AnnouncementForm({ classrooms, isAdmin, institutionName, whatsap
         <ChipGroup label="Kime" name="hedef" multiple options={secenekler} selected={d.degerler?.hedef?.split(',') ?? (classrooms.length === 1 && !isAdmin ? [classrooms[0].id] : [])} error={h.hedef} />
       </Card>
       <StickyActionBar>
-        <SubmitButton className="w-full">Kaydet ve velilere bildir</SubmitButton>
+        <SubmitButton>Kaydet ve velilere bildir</SubmitButton>
       </StickyActionBar>
     </form>
   );

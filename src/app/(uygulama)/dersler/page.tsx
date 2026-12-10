@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { EmptyState, Icon, Card, PageHeader, ListRow } from '@/components/ui';
 import { kullaniciGerekli } from '@/lib/oturum';
 import { dersKayitlari, siniflar } from '@/lib/sorgular';
-import { uzunTarih } from '@/lib/tarih';
+import { kisaTarih, uzunTarih } from '@/lib/tarih';
 import type { DersKaydi } from '@/lib/tipler';
 
 export const metadata = { title: 'Dersler' };
@@ -45,7 +45,45 @@ export default async function LessonsPage({ searchParams }: PageProps<'/dersler'
           <EmptyState message="Henüz ders kaydı yok. Derste işlenen konuyu ve ödevi buradan girebilirsiniz." icon="book" action={{ label: 'Ders kaydı ekle', href: '/dersler/yeni' }} />
         </Card>
       ) : (
-        <div className="space-y-3">
+        <>
+        {/* Tablet and desktop: one table, newest first. */}
+        <Card className="hidden overflow-hidden md:block">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-divider bg-surface-muted text-xs font-semibold text-muted">
+              <tr>
+                <th scope="col" className="px-4 py-3">Tarih</th>
+                <th scope="col" className="px-4 py-3">Saat</th>
+                <th scope="col" className="px-4 py-3">Ders</th>
+                <th scope="col" className="px-4 py-3">Sınıf</th>
+                <th scope="col" className="px-4 py-3">Konu</th>
+                <th scope="col" className="hidden px-4 py-3 lg:table-cell">Ödev</th>
+                {yonetici ? <th scope="col" className="hidden px-4 py-3 xl:table-cell">Öğretmen</th> : null}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-divider">
+              {liste.map((d) => (
+                <tr key={d.id} className="relative hover:bg-surface-muted">
+                  <td className="px-4 py-3 whitespace-nowrap text-muted tabular-nums">{kisaTarih(d.tarih)}</td>
+                  <td className="px-4 py-3 text-muted tabular-nums">{d.ders_saati}.</td>
+                  <td className="px-4 py-3 font-medium">
+                    <Link href={`/dersler/${d.id}`} className="after:absolute after:inset-0">
+                      {d.ders_adi}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3">{d.sinif_adi}</td>
+                  <td className="max-w-64 px-4 py-3">
+                    <span className="line-clamp-2">{d.konu}</span>
+                  </td>
+                  <td className="hidden max-w-64 px-4 py-3 text-muted lg:table-cell">
+                    <span className="line-clamp-2">{d.odev ?? '—'}</span>
+                  </td>
+                  {yonetici ? <td className="hidden px-4 py-3 whitespace-nowrap text-muted xl:table-cell">{d.ogretmen_adi}</td> : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+        <div className="space-y-3 md:hidden">
           {[...gruplar.entries()].map(([tarih, kayitlar]) => (
             <Card key={tarih} className="overflow-hidden">
               <h2 className="px-4 pt-3 text-sm font-medium text-muted">{uzunTarih(tarih)}</h2>
@@ -60,6 +98,7 @@ export default async function LessonsPage({ searchParams }: PageProps<'/dersler'
             </Card>
           ))}
         </div>
+        </>
       )}
     </>
   );

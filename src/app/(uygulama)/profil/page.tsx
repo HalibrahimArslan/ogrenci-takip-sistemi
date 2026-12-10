@@ -8,7 +8,7 @@ export const metadata = { title: 'Profil' };
 export default async function ProfilePage() {
   const k = await kullaniciGerekli();
   return (
-    <>
+    <div className="max-w-2xl">
       <PageHeader title="Profil" backHref={k.rol === 'yonetici' ? '/kurum' : undefined} />
       <Card className="flex items-center gap-3 p-4">
         <span className="inline-flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
@@ -32,6 +32,6 @@ export default async function ProfilePage() {
           <Icon name="logOut" /> Çıkış yap
         </button>
       </form>
-    </>
+    </div>
   );
 }

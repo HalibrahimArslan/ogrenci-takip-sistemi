@@ -39,16 +39,16 @@ export function AttendanceForm({ classroomId, date, students, isUpdate }: { clas
         {students.map((o) => {
           const secili = durumlar[o.id];
           return (
-            <fieldset key={o.id} className={`flex min-h-15 items-center gap-3 border-b border-divider px-4 py-2 last:border-b-0 ${secili === 'Y' ? 'bg-absent-soft' : ''}`}>
+            <fieldset key={o.id} className={`flex min-h-15 items-center gap-3 border-b border-divider px-4 py-2 last:border-b-0 md:px-5 ${secili === 'Y' ? 'bg-absent-soft' : ''}`}>
               <legend className="sr-only">{o.ad}</legend>
               <span className="w-8 shrink-0 text-[13px] text-muted">{o.no}</span>
-              <span className="min-w-0 flex-1 font-medium">{o.ad}</span>
+              <span className="min-w-0 flex-1 font-medium md:text-[17px]">{o.ad}</span>
               <div className="flex shrink-0 overflow-hidden rounded-field border border-line">
                 {DURUMLAR.map((x, i) => (
                   <label
                     key={x}
                     title={DURUM_BILGI[x].ad}
-                    className={`flex size-11 cursor-pointer items-center justify-center bg-white text-[13px] font-bold text-muted has-checked:text-white has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-primary sm:w-12 ${i ? 'border-l border-gray-200' : ''} ${RENK[x]}`}
+                    className={`flex size-11 cursor-pointer items-center justify-center bg-white text-[13px] font-bold text-muted hover:bg-surface-muted has-checked:text-white has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-primary sm:w-12 lg:w-24 lg:font-semibold ${i ? 'border-l border-gray-200' : ''} ${RENK[x]}`}
                   >
                     <input
                       type="radio"
@@ -59,7 +59,8 @@ export function AttendanceForm({ classroomId, date, students, isUpdate }: { clas
                       className="sr-only"
                       aria-label={`${o.ad} ${DURUM_BILGI[x].ad}`}
                     />
-                    {DURUM_BILGI[x].kisa}
+                    <span className="lg:hidden">{DURUM_BILGI[x].kisa}</span>
+                    <span className="hidden lg:inline">{DURUM_BILGI[x].ad}</span>
                   </label>
                 ))}
               </div>
@@ -73,7 +74,7 @@ export function AttendanceForm({ classroomId, date, students, isUpdate }: { clas
         </div>
       ) : null}
       <StickyActionBar>
-        <SubmitButton className="w-full">{isUpdate ? 'Yoklamayı güncelle' : 'Yoklamayı kaydet'}</SubmitButton>
+        <SubmitButton>{isUpdate ? 'Yoklamayı güncelle' : 'Yoklamayı kaydet'}</SubmitButton>
       </StickyActionBar>
     </form>
   );

@@ -11,9 +11,9 @@ export default async function EditStudentPage({ params }: PageProps<'/ogrenciler
   const o = ogrenci(Number((await params).id));
   if (!o) notFound();
   return (
-    <>
+    <div className="max-w-3xl">
       <PageHeader title="Öğrenciyi düzenle" subtitle={`${o.ad} ${o.soyad}`} backHref={`/ogrenciler/${o.id}`} />
       <StudentForm student={o} classrooms={siniflar()} />
-    </>
+    </div>
   );
 }

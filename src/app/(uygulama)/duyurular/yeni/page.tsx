@@ -10,13 +10,13 @@ export default async function NewAnnouncementPage() {
   const k = await kullaniciGerekli();
   const s = yetkiliSiniflar(k);
   return (
-    <>
+    <div className="max-w-3xl">
       <PageHeader title="Yeni duyuru" backHref="/duyurular" />
       {s.length === 0 && k.rol !== 'yonetici' ? (
         <EmptyState message="Size atanmış sınıf yok. Kurum yöneticinize başvurun." />
       ) : (
         <AnnouncementForm classrooms={s} isAdmin={k.rol === 'yonetici'} institutionName={kurumAdi() ?? ''} whatsappEnabled={whatsappAcik()} />
       )}
-    </>
+    </div>
   );
 }

@@ -10,7 +10,7 @@ export default async function NewLessonPage() {
   const k = await kullaniciGerekli();
   const d = dersler();
   return (
-    <>
+    <div className="max-w-3xl">
       <PageHeader title="Yeni ders kaydı" backHref="/dersler" />
       {d.length === 0 ? (
         <EmptyState
@@ -21,6 +21,6 @@ export default async function NewLessonPage() {
       ) : (
         <LessonForm classrooms={siniflar()} subjects={d} today={bugun()} />
       )}
-    </>
+    </div>
   );
 }

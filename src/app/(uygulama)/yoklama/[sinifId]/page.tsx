@@ -28,7 +28,7 @@ export default async function AttendancePage({ params, searchParams }: PageProps
   const yetkili = sinifaYetkili(k, sinifId);
 
   return (
-    <>
+    <div className="max-w-4xl">
       <PageHeader title={`${sinif.ad} · Yoklama`} backHref="/" />
       <div className="mb-3 flex items-center justify-between rounded-card bg-white px-1 py-1 shadow-[0_1px_3px_rgba(17,24,39,0.08)]">
         {yonetici && tarih > enEski ? (
@@ -67,6 +67,6 @@ export default async function AttendancePage({ params, searchParams }: PageProps
           />
         </>
       )}
-    </>
+    </div>
   );
 }

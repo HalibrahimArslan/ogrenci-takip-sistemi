@@ -16,13 +16,13 @@ const MENU: { href: string; title: string; subtitle: string; icon: IconName }[] 
 export default async function InstitutionPage() {
   await yoneticiGerekli();
   return (
-    <>
+    <div className="max-w-2xl">
       <PageHeader title="Kurum yönetimi" subtitle={whatsappAcik() ? 'Veli bildirimleri: WhatsApp Business' : 'Veli bildirimleri: SMS bağlantısı (WhatsApp ayarlı değil)'} />
       <Card className="overflow-hidden">
         {MENU.map((m) => (
           <ListRow key={m.href} href={m.href} title={m.title} subtitle={m.subtitle} leading={<Icon name={m.icon} className="size-5 shrink-0 text-primary" />} />
         ))}
       </Card>
-    </>
+    </div>
   );
 }

@@ -40,7 +40,7 @@ export function LessonForm({ lesson, classrooms, subjects, today, previousTopic,
       {d.mesaj ? <Notice tone="danger">{d.mesaj}</Notice> : null}
       {!readOnly ? (
         <StickyActionBar>
-          <SubmitButton className="w-full">Kaydet</SubmitButton>
+          <SubmitButton>Kaydet</SubmitButton>
         </StickyActionBar>
       ) : null}
     </form>
