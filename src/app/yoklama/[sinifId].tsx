@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Bilgi, Bos, Buton, Ekran, HataDurumu, IkonButon, Yukleniyor } from '../../components/ui';
 import { sinifOgrencileri, yoklamaGetir, yoklamaKaydet } from '../../db/sorgular';
-import { bildir, sor } from '../../lib/dialog';
+import { bildir } from '../../lib/dialog';
 import { useKullanici, useOturum } from '../../lib/oturum';
 import { bugun, gunEkle, tarihSaat, uzunTarih } from '../../lib/tarih';
 import { useYukle } from '../../lib/useYukle';
@@ -65,9 +65,9 @@ export default function YoklamaAl() {
       return bildir('Kaydedilemedi', e instanceof Error ? e.message : String(e));
     }
     setKaydediliyor(false);
+    // Gelmeyen varsa doğrudan velilere SMS ekranına geçilir.
     if (sayilar.Y > 0) {
-      const evet = await sor('Yoklama kaydedildi', `${sayilar.Y} öğrenci gelmedi. Velilere SMS göndermek ister misiniz?`, 'Gönder', 'Sonra');
-      if (evet) return router.replace(`/sms/devamsiz?sinifId=${sinifId}&tarih=${tarih}`);
+      return router.replace(`/sms/devamsiz?sinifId=${sinifId}&tarih=${tarih}`);
     } else {
       bildir('Yoklama kaydedildi');
     }
