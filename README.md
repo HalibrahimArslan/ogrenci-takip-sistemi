@@ -30,6 +30,12 @@ hesaplarını, sınıfları ve dersleri ekler.
 
 Yoklama kodları: **G** geldi, **Y** gelmedi, **GK** geç kaldı, **İ** izinli. SMS yalnızca "Gelmedi" için önerilir.
 
+## Dokümanlar
+
+- [Tasarım dokümanı](docs/TASARIM.md): kararlar, roller, veri modeli, SMS, KVKK
+- [Ekranlar](docs/EKRANLAR.md): tasarım sistemi, ekran düzenleri, doğrulama kuralları
+- `.claude/skills/`: Claude Code için `mobile-designer` ve `impeccable` skill'leri
+
 ## Klasör yapısı
 
 ```
