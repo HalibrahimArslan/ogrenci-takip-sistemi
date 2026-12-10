@@ -1,8 +1,8 @@
 import { PageHeader } from '@/components/ui';
-import { hepsi } from '@/lib/db';
-import { yoneticiGerekli } from '@/lib/session';
-import { aktifDonem } from '@/lib/queries';
-import { gunEkle } from '@/lib/date';
+import { queryAll } from '@/lib/db';
+import { requireAdmin } from '@/lib/session';
+import { getActivePeriod } from '@/lib/queries';
+import { addDays } from '@/lib/date';
 import { RolloverWizard } from './RolloverWizard';
 
 export const metadata = { title: 'Yeni döneme geç' };
@@ -14,28 +14,28 @@ function suggestName(name: string) {
 }
 
 export default async function NewPeriodPage() {
-  await yoneticiGerekli();
-  const current = aktifDonem();
-  const classrooms = hepsi<{ id: number; ad: string; ogretmen: string | null }>(
-    `SELECT s.id, s.ad, k.ad || ' ' || k.soyad AS ogretmen FROM siniflar s LEFT JOIN kullanicilar k ON k.id = s.sinif_ogretmeni_id
-     WHERE s.donem_id = ? ORDER BY s.ad`,
+  await requireAdmin();
+  const current = getActivePeriod();
+  const classrooms = queryAll<{ id: number; name: string; teacher: string | null }>(
+    `SELECT s.id, s.name, k.first_name || ' ' || k.last_name AS teacher FROM classes s LEFT JOIN users k ON k.id = s.homeroom_teacher_id
+     WHERE s.period_id = ? ORDER BY s.name`,
     current.id,
   );
-  const students = hepsi<{ id: number; ad: string; soyad: string; sinif_id: number; okul_no: string }>(
-    `SELECT o.id, o.ad, o.soyad, o.sinif_id, o.okul_no FROM ogrenciler o JOIN siniflar s ON s.id = o.sinif_id
-     WHERE s.donem_id = ? AND o.aktif = 1 ORDER BY CAST(o.okul_no AS INTEGER), o.ad`,
+  const students = queryAll<{ id: number; firstName: string; lastName: string; classroomId: number; studentNumber: string }>(
+    `SELECT o.id, o.first_name, o.last_name, o.class_id, o.student_number FROM students o JOIN classes s ON s.id = o.class_id
+     WHERE s.period_id = ? AND o.is_active = 1 ORDER BY CAST(o.student_number AS INTEGER), o.first_name`,
     current.id,
   );
-  const start = gunEkle(current.bitis, 1);
+  const start = addDays(current.endDate, 1);
   return (
     <div>
-      <PageHeader title="Yeni döneme geç" subtitle={`Aktif dönem: ${current.ad}`} backHref="/admin/periods" />
+      <PageHeader title="Yeni döneme geç" subtitle={`Aktif dönem: ${current.name}`} backHref="/admin/periods" />
       <RolloverWizard
-        currentName={current.ad}
+        currentName={current.name}
         suggestedStart={start}
-        suggestedEnd={gunEkle(start, 364)}
-        classrooms={classrooms.map((c) => ({ id: c.id, name: c.ad, teacher: c.ogretmen, suggestedName: suggestName(c.ad) }))}
-        students={students.map((s) => ({ id: s.id, name: `${s.ad} ${s.soyad}`, classroomId: s.sinif_id, number: s.okul_no }))}
+        suggestedEnd={addDays(start, 364)}
+        classrooms={classrooms.map((c) => ({ id: c.id, name: c.name, teacher: c.teacher, suggestedName: suggestName(c.name) }))}
+        students={students.map((s) => ({ id: s.id, name: `${s.firstName} ${s.lastName}`, classroomId: s.classroomId, number: s.studentNumber }))}
       />
     </div>
   );

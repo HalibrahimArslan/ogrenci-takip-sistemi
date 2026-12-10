@@ -1,13 +1,13 @@
 import { StudentForm } from '@/components/StudentForm';
 import { EmptyState, PageHeader } from '@/components/ui';
-import { yoneticiGerekli } from '@/lib/session';
-import { siniflar } from '@/lib/queries';
+import { requireAdmin } from '@/lib/session';
+import { listClassrooms } from '@/lib/queries';
 
 export const metadata = { title: 'Yeni öğrenci' };
 
 export default async function NewStudentPage() {
-  await yoneticiGerekli();
-  const s = siniflar();
+  await requireAdmin();
+  const s = listClassrooms();
   return (
     <div>
       <PageHeader title="Yeni öğrenci" backHref="/students" />

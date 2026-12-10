@@ -1,55 +1,55 @@
 import { notFound } from 'next/navigation';
 import { Notice, EmptyState, PageHeader } from '@/components/ui';
-import { bir, hepsi } from '@/lib/db';
-import { kullaniciGerekli, kurumAdi } from '@/lib/session';
-import { ogrenciVelileri, sinifaYetkili } from '@/lib/queries';
-import { bugun, gecerliTarih, kisaTarih } from '@/lib/date';
-import { whatsappAcik } from '@/lib/whatsapp';
+import { queryOne, queryAll } from '@/lib/db';
+import { requireUser, getInstitutionName } from '@/lib/session';
+import { listStudentGuardians, canAccessClassroom } from '@/lib/queries';
+import { getToday, isValidDate, formatShortDate } from '@/lib/date';
+import { isWhatsAppEnabled } from '@/lib/whatsapp';
 import { AbsenceNotifier } from './AbsenceNotifier';
 
 export const metadata = { title: 'Velilere bildirim' };
 
 export default async function AbsenceNotificationPage({ searchParams }: PageProps<'/notify/absence'>) {
-  const k = await kullaniciGerekli();
+  const k = await requireUser();
   const sp = await searchParams;
-  const sinifId = Number(sp.sinif);
-  const tarih = typeof sp.tarih === 'string' && gecerliTarih(sp.tarih) ? sp.tarih : bugun();
-  const sinif = bir<{ ad: string }>('SELECT ad FROM siniflar WHERE id = ?', sinifId);
-  if (!sinif) notFound();
-  if (!sinifaYetkili(k, sinifId)) return <Notice tone="warning">Bu sınıf için yetkiniz yok.</Notice>;
+  const classroomId = Number(sp.class);
+  const date = typeof sp.date === 'string' && isValidDate(sp.date) ? sp.date : getToday();
+  const classroom = queryOne<{ name: string }>('SELECT name FROM classes WHERE id = ?', classroomId);
+  if (!classroom) notFound();
+  if (!canAccessClassroom(k, classroomId)) return <Notice tone="warning">Bu sınıf için yetkiniz yok.</Notice>;
 
-  const ogrenciler = hepsi<{ id: number; ad: string; soyad: string; son: string | null; kanal: string | null }>(
-    `SELECT o.id, o.ad, o.soyad,
-       (SELECT sonuc FROM bildirimler b WHERE b.ogrenci_id = o.id AND b.tur = 'devamsizlik' AND b.ilgili_tarih = y.tarih ORDER BY (b.sonuc != 'hata') DESC, b.id DESC LIMIT 1) AS son,
-       (SELECT kanal FROM bildirimler b WHERE b.ogrenci_id = o.id AND b.tur = 'devamsizlik' AND b.ilgili_tarih = y.tarih ORDER BY (b.sonuc != 'hata') DESC, b.id DESC LIMIT 1) AS kanal
-     FROM yoklamalar y JOIN ogrenciler o ON o.id = y.ogrenci_id
-     WHERE o.sinif_id = ? AND y.tarih = ? AND y.durum = 'Y'
-     ORDER BY CAST(o.okul_no AS INTEGER), o.ad`,
-    sinifId, tarih,
+  const students = queryAll<{ id: number; firstName: string; lastName: string; lastResult: string | null; channel: string | null }>(
+    `SELECT o.id, o.first_name, o.last_name,
+       (SELECT result FROM notifications b WHERE b.student_id = o.id AND b.type = 'absence' AND b.related_date = y.date ORDER BY (b.result != 'failed') DESC, b.id DESC LIMIT 1) AS last_result,
+       (SELECT channel FROM notifications b WHERE b.student_id = o.id AND b.type = 'absence' AND b.related_date = y.date ORDER BY (b.result != 'failed') DESC, b.id DESC LIMIT 1) AS channel
+     FROM attendance_records y JOIN students o ON o.id = y.student_id
+     WHERE o.class_id = ? AND y.date = ? AND y.status = 'absent'
+     ORDER BY CAST(o.student_number AS INTEGER), o.first_name`,
+    classroomId, date,
   );
 
   return (
     <div>
-      <PageHeader title="Velilere bildirim" subtitle={`${sinif.ad} · ${kisaTarih(tarih)} · ${ogrenciler.length} öğrenci gelmedi`} backHref="/" />
-      {sp.yeni ? (
+      <PageHeader title="Velilere bildirim" subtitle={`${classroom.name} · ${formatShortDate(date)} · ${students.length} öğrenci gelmedi`} backHref="/" />
+      {sp.new ? (
         <div className="mb-3">
           <Notice tone="success">Yoklama kaydedildi.</Notice>
         </div>
       ) : null}
-      {ogrenciler.length === 0 ? (
+      {students.length === 0 ? (
         <EmptyState message="Bu tarihte gelmeyen öğrenci yok." />
       ) : (
         <AbsenceNotifier
-          classroomId={sinifId}
-          date={tarih}
-          institutionName={kurumAdi() ?? ''}
-          whatsappEnabled={whatsappAcik()}
-          students={ogrenciler.map((o) => ({
+          classroomId={classroomId}
+          date={date}
+          institutionName={getInstitutionName() ?? ''}
+          whatsappEnabled={isWhatsAppEnabled()}
+          students={students.map((o) => ({
             id: o.id,
-            ad: `${o.ad} ${o.soyad}`,
-            son: o.son,
-            kanal: o.kanal,
-            veliler: ogrenciVelileri(o.id).map((v) => ({ id: v.id, ad: `${v.ad} ${v.soyad}`, yakinlik: v.yakinlik ?? '', telefon: v.telefon, alir: !!v.sms_alsin })),
+            firstName: `${o.firstName} ${o.lastName}`,
+            lastResult: o.lastResult,
+            channel: o.channel,
+            guardians: listStudentGuardians(o.id).map((v) => ({ id: v.id, firstName: `${v.firstName} ${v.lastName}`, relationship: v.relationship ?? '', phone: v.phone, receivesSms: !!v.receivesSms })),
           }))}
         />
       )}

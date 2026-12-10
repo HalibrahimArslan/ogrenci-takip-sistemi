@@ -2,51 +2,51 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { bir, calistir } from '../db';
-import { kullaniciGerekli } from '../session';
-import { aktifSinifMi } from '../queries';
-import { bugun } from '../date';
+import { queryOne, execute } from '../db';
+import { requireUser } from '../session';
+import { isClassroomActive } from '../queries';
+import { getToday } from '../date';
 import { parseWithZod } from '@conform-to/zod/v4';
 import type { SubmissionResult } from '@conform-to/react';
-import { dersKaydiSemasi } from '../schemas';
+import { lessonLogSchema } from '../schemas';
 
-function duzenleyebilir(kullaniciId: number, yonetici: boolean, id: number) {
-  const d = bir<{ ogretmen_id: number; sinif_id: number }>('SELECT ogretmen_id, sinif_id FROM ders_kayitlari WHERE id = ?', id);
-  return !!d && aktifSinifMi(d.sinif_id) && (yonetici || d.ogretmen_id === kullaniciId);
+function canEditLessonLog(userId: number, admin: boolean, id: number) {
+  const d = queryOne<{ teacherId: number; classroomId: number }>('SELECT teacher_id, class_id FROM lesson_logs WHERE id = ?', id);
+  return !!d && isClassroomActive(d.classroomId) && (admin || d.teacherId === userId);
 }
 
-export async function dersKaydet(id: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
-  const k = await kullaniciGerekli();
-  const sonuc = parseWithZod(f, { schema: dersKaydiSemasi });
-  if (sonuc.status !== 'success') return sonuc.reply();
-  if (id && !duzenleyebilir(k.id, k.rol === 'yonetici', id)) return sonuc.reply({ formErrors: ['Bu kaydı yalnızca dersi giren öğretmen veya yönetici düzenleyebilir.'] });
-  const v = sonuc.value;
+export async function saveLessonLog(id: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
+  const k = await requireUser();
+  const result = parseWithZod(f, { schema: lessonLogSchema });
+  if (result.status !== 'success') return result.reply();
+  if (id && !canEditLessonLog(k.id, k.role === 'admin', id)) return result.reply({ formErrors: ['Bu kaydı yalnızca dersi giren öğretmen veya yönetici düzenleyebilir.'] });
+  const v = result.value;
   const fieldErrors: Record<string, string[]> = {};
-  if (v.tarih > bugun()) fieldErrors.tarih = ['Geçerli bir tarih seçin (ileri tarih olamaz).'];
-  if (!aktifSinifMi(v.sinif_id)) fieldErrors.sinif_id = ['Sınıf seçin.'];
-  if (!bir('SELECT id FROM dersler WHERE id = ?', v.ders_id)) fieldErrors.ders_id = ['Ders seçin.'];
-  if (!fieldErrors.ders_saati && !fieldErrors.tarih && bir('SELECT id FROM ders_kayitlari WHERE sinif_id = ? AND tarih = ? AND ders_saati = ? AND id != ?', v.sinif_id, v.tarih, v.ders_saati, id ?? 0)) {
-    fieldErrors.ders_saati = ['Bu sınıfın bu ders saati için kayıt zaten var.'];
+  if (v.date > getToday()) fieldErrors.date = ['Geçerli bir tarih seçin (ileri tarih olamaz).'];
+  if (!isClassroomActive(v.classroomId)) fieldErrors.classroomId = ['Sınıf seçin.'];
+  if (!queryOne('SELECT id FROM subjects WHERE id = ?', v.subjectId)) fieldErrors.subjectId = ['Ders seçin.'];
+  if (!fieldErrors.lessonNumber && !fieldErrors.date && queryOne('SELECT id FROM lesson_logs WHERE class_id = ? AND date = ? AND lesson_number = ? AND id != ?', v.classroomId, v.date, v.lessonNumber, id ?? 0)) {
+    fieldErrors.lessonNumber = ['Bu sınıfın bu ders saati için kayıt zaten var.'];
   }
-  if (Object.keys(fieldErrors).length) return sonuc.reply({ fieldErrors });
+  if (Object.keys(fieldErrors).length) return result.reply({ fieldErrors });
 
-  const deg = [v.sinif_id, v.ders_id, v.tarih, v.ders_saati, v.konu, v.aciklama || null, v.odev || null] as const;
-  let kayitId = id;
+  const values = [v.classroomId, v.subjectId, v.date, v.lessonNumber, v.topic, v.notes || null, v.homework || null] as const;
+  let lessonLogId = id;
   if (id) {
-    calistir('UPDATE ders_kayitlari SET sinif_id = ?, ders_id = ?, tarih = ?, ders_saati = ?, konu = ?, aciklama = ?, odev = ? WHERE id = ?', ...deg, id);
+    execute('UPDATE lesson_logs SET class_id = ?, subject_id = ?, date = ?, lesson_number = ?, topic = ?, notes = ?, homework = ? WHERE id = ?', ...values, id);
   } else {
-    kayitId = calistir('INSERT INTO ders_kayitlari (sinif_id, ders_id, tarih, ders_saati, konu, aciklama, odev, ogretmen_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', ...deg, k.id).id;
+    lessonLogId = execute('INSERT INTO lesson_logs (class_id, subject_id, date, lesson_number, topic, notes, homework, teacher_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', ...values, k.id).id;
   }
   revalidatePath('/', 'layout');
   // Ödev girildiyse ve kullanıcı istediyse velilere bildirim ekranına geç.
-  if (v.odev && v.odev_bildir) redirect(`/notify/bulk?ders=${kayitId}`);
+  if (v.homework && v.notifyHomework) redirect(`/notify/bulk?lesson=${lessonLogId}`);
   redirect('/lessons');
 }
 
-export async function dersSil(id: number) {
-  const k = await kullaniciGerekli();
-  if (!duzenleyebilir(k.id, k.rol === 'yonetici', id)) return;
-  calistir('DELETE FROM ders_kayitlari WHERE id = ?', id);
+export async function deleteLessonLog(id: number) {
+  const k = await requireUser();
+  if (!canEditLessonLog(k.id, k.role === 'admin', id)) return;
+  execute('DELETE FROM lesson_logs WHERE id = ?', id);
   revalidatePath('/', 'layout');
   redirect('/lessons');
 }

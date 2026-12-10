@@ -1,51 +1,51 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, Card, EmptyState, Notice, PageHeader, Section } from '@/components/ui';
-import { bir, hepsi } from '@/lib/db';
-import { yoneticiGerekli } from '@/lib/session';
-import type { Donem } from '@/lib/queries';
-import { kisaTarih } from '@/lib/date';
+import { queryOne, queryAll } from '@/lib/db';
+import { requireAdmin } from '@/lib/session';
+import type { Period } from '@/lib/queries';
+import { formatShortDate } from '@/lib/date';
 
 export const metadata = { title: 'Dönem' };
 
 /** Read-only summary of a period: classes, enrolled students, attendance rate and lesson count. */
 export default async function PeriodDetailPage({ params }: PageProps<'/admin/periods/[id]'>) {
-  await yoneticiGerekli();
-  const donem = bir<Donem>('SELECT id, ad, baslangic, bitis, durum FROM donemler WHERE id = ?', Number((await params).id));
-  if (!donem) notFound();
-  const siniflar = hepsi<{ id: number; ad: string; ogretmen: string | null; ogrenci: number; ayrilan: number; geldi: number; toplam: number; ders: number }>(
-    `SELECT s.id, s.ad, k.ad || ' ' || k.soyad AS ogretmen,
-       (SELECT COUNT(*) FROM sinif_kayitlari sk WHERE sk.sinif_id = s.id) AS ogrenci,
-       (SELECT COUNT(*) FROM sinif_kayitlari sk WHERE sk.sinif_id = s.id AND sk.ayrilma_nedeni = 'ayrildi') AS ayrilan,
-       (SELECT COUNT(*) FROM yoklamalar y JOIN sinif_kayitlari sk ON sk.ogrenci_id = y.ogrenci_id AND sk.sinif_id = s.id
-          WHERE y.tarih BETWEEN ? AND ? AND y.durum IN ('G','GK')) AS geldi,
-       (SELECT COUNT(*) FROM yoklamalar y JOIN sinif_kayitlari sk ON sk.ogrenci_id = y.ogrenci_id AND sk.sinif_id = s.id
-          WHERE y.tarih BETWEEN ? AND ?) AS toplam,
-       (SELECT COUNT(*) FROM ders_kayitlari dk WHERE dk.sinif_id = s.id) AS ders
-     FROM siniflar s LEFT JOIN kullanicilar k ON k.id = s.sinif_ogretmeni_id
-     WHERE s.donem_id = ? ORDER BY s.ad`,
-    donem.baslangic, donem.bitis, donem.baslangic, donem.bitis, donem.id,
+  await requireAdmin();
+  const period = queryOne<Period>('SELECT id, name, start_date, end_date, status FROM periods WHERE id = ?', Number((await params).id));
+  if (!period) notFound();
+  const classrooms = queryAll<{ id: number; name: string; teacherName: string | null; studentCount: number; leftCount: number; presentCount: number; attendanceCount: number; lessonCount: number }>(
+    `SELECT s.id, s.name, k.first_name || ' ' || k.last_name AS teacher_name,
+       (SELECT COUNT(*) FROM enrollments sk WHERE sk.class_id = s.id) AS student_count,
+       (SELECT COUNT(*) FROM enrollments sk WHERE sk.class_id = s.id AND sk.leave_reason = 'left') AS left_count,
+       (SELECT COUNT(*) FROM attendance_records y JOIN enrollments sk ON sk.student_id = y.student_id AND sk.class_id = s.id
+          WHERE y.date BETWEEN ? AND ? AND y.status IN ('present','late')) AS present_count,
+       (SELECT COUNT(*) FROM attendance_records y JOIN enrollments sk ON sk.student_id = y.student_id AND sk.class_id = s.id
+          WHERE y.date BETWEEN ? AND ?) AS attendance_count,
+       (SELECT COUNT(*) FROM lesson_logs dk WHERE dk.class_id = s.id) AS lesson_count
+     FROM classes s LEFT JOIN users k ON k.id = s.homeroom_teacher_id
+     WHERE s.period_id = ? ORDER BY s.name`,
+    period.startDate, period.endDate, period.startDate, period.endDate, period.id,
   );
   return (
     <div>
       <PageHeader
-        title={donem.ad}
+        title={period.name}
         subtitle={
           <span className="flex items-center gap-2">
-            {kisaTarih(donem.baslangic)} – {kisaTarih(donem.bitis)}
-            {donem.durum === 'aktif' ? <Badge tone="success">Aktif</Badge> : <Badge>Arşiv</Badge>}
+            {formatShortDate(period.startDate)} – {formatShortDate(period.endDate)}
+            {period.status === 'active' ? <Badge tone="success">Aktif</Badge> : <Badge>Arşiv</Badge>}
           </span>
         }
         backHref="/admin/periods"
         trailing={
-          <Link href={`/admin/student-status?donem=${donem.id}&durum=hepsi`} className="btn-secondary">
+          <Link href={`/admin/student-status?period=${period.id}&status=all`} className="btn-secondary">
             Öğrenci durumu
           </Link>
         }
       />
-      {donem.durum === 'arsiv' ? <Notice>Bu dönem arşivde: kayıtlar görüntülenir ama değiştirilemez.</Notice> : null}
-      <Section title={`Sınıflar (${siniflar.length})`} />
-      {siniflar.length === 0 ? (
+      {period.status === 'archived' ? <Notice>Bu dönem arşivde: kayıtlar görüntülenir ama değiştirilemez.</Notice> : null}
+      <Section title={`Sınıflar (${classrooms.length})`} />
+      {classrooms.length === 0 ? (
         <Card>
           <EmptyState message="Bu dönemde sınıf yok." />
         </Card>
@@ -63,14 +63,14 @@ export default async function PeriodDetailPage({ params }: PageProps<'/admin/per
               </tr>
             </thead>
             <tbody className="divide-y divide-divider tabular-nums">
-              {siniflar.map((s) => (
+              {classrooms.map((s) => (
                 <tr key={s.id}>
-                  <th scope="row" className="px-4 py-3 font-medium">{s.ad}</th>
-                  <td className="px-4 py-3 text-muted">{s.ogretmen ?? '—'}</td>
-                  <td className="px-4 py-3 text-right">{s.ogrenci}</td>
-                  <td className="px-4 py-3 text-right">{s.ayrilan}</td>
-                  <td className="px-4 py-3 text-right">{s.toplam ? `%${Math.round((s.geldi / s.toplam) * 100)}` : '—'}</td>
-                  <td className="px-4 py-3 text-right">{s.ders}</td>
+                  <th scope="row" className="px-4 py-3 font-medium">{s.name}</th>
+                  <td className="px-4 py-3 text-muted">{s.teacherName ?? '—'}</td>
+                  <td className="px-4 py-3 text-right">{s.studentCount}</td>
+                  <td className="px-4 py-3 text-right">{s.leftCount}</td>
+                  <td className="px-4 py-3 text-right">{s.attendanceCount ? `%${Math.round((s.presentCount / s.attendanceCount) * 100)}` : '—'}</td>
+                  <td className="px-4 py-3 text-right">{s.lessonCount}</td>
                 </tr>
               ))}
             </tbody>

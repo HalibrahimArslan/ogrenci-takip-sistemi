@@ -7,83 +7,83 @@ import { randomBytes, scryptSync } from 'node:crypto';
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-const DOSYA = process.env.DB_PATH ?? path.join(process.cwd(), 'data', 'ogrenci-takip.db');
-if (!existsSync(DOSYA)) {
-  console.error(`Veritabanı bulunamadı: ${DOSYA}. Önce uygulamayı açıp kurulumu tamamlayın.`);
+const DATABASE_PATH = process.env.DB_PATH ?? path.join(process.cwd(), 'data', 'ogrenci-takip.db');
+if (!existsSync(DATABASE_PATH)) {
+  console.error(`Veritabanı bulunamadı: ${DATABASE_PATH}. Önce uygulamayı açıp kurulumu tamamlayın.`);
   process.exit(1);
 }
-const db = new DatabaseSync(DOSYA);
+const db = new DatabaseSync(DATABASE_PATH);
 db.exec('PRAGMA foreign_keys = ON');
 
-const bir = (sql, ...p) => db.prepare(sql).get(...p);
-const calistir = (sql, ...p) => Number(db.prepare(sql).run(...p).lastInsertRowid);
+const queryOne = (sql, ...p) => db.prepare(sql).get(...p);
+const execute = (sql, ...p) => Number(db.prepare(sql).run(...p).lastInsertRowid);
 
-const donem = bir("SELECT id, baslangic FROM donemler WHERE durum = 'aktif'");
-const yonetici = bir("SELECT id FROM kullanicilar WHERE rol = 'yonetici' ORDER BY id LIMIT 1");
-if (!donem || !yonetici) {
+const period = queryOne("SELECT id, start_date FROM periods WHERE status = 'active'");
+const admin = queryOne("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1");
+if (!period || !admin) {
   console.error('Aktif dönem veya yönetici yok. Önce uygulamada kurulumu tamamlayın.');
   process.exit(1);
 }
-if (bir("SELECT id FROM kullanicilar WHERE kullanici_adi = 'demo.zeynep'")) {
+if (queryOne("SELECT id FROM users WHERE username = 'demo.zeynep'")) {
   console.log('Demo verisi zaten ekli; bir şey yapılmadı.');
   process.exit(0);
 }
 
 // ---------- Yardımcılar ----------
 
-let tohum = 20261210;
-const rastgele = () => ((tohum = (tohum * 1103515245 + 12345) % 2147483648) / 2147483648);
-const sec = (dizi) => dizi[Math.floor(rastgele() * dizi.length)];
-const iki = (n) => String(n).padStart(2, '0');
-const iso = (d) => `${d.getFullYear()}-${iki(d.getMonth() + 1)}-${iki(d.getDate())}`;
-const sifreHash = (s) => {
-  const tuz = randomBytes(16).toString('hex');
-  return `${tuz}:${scryptSync(s, tuz, 64).toString('hex')}`;
+let seed = 20261210;
+const random = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+const pick = (items) => items[Math.floor(random() * items.length)];
+const twoDigits = (n) => String(n).padStart(2, '0');
+const iso = (d) => `${d.getFullYear()}-${twoDigits(d.getMonth() + 1)}-${twoDigits(d.getDate())}`;
+const hashPassword = (s) => {
+  const salt = randomBytes(16).toString('hex');
+  return `${salt}:${scryptSync(s, salt, 64).toString('hex')}`;
 };
 
 /** Algoritmaya uygun T.C. kimlik numarası üretir (ilk 9 hane sıra numarasından). */
-function tcUret(sira) {
-  const d = String(100000000 + sira * 7919).slice(0, 9).split('').map(Number);
+function generateNationalId(sequence) {
+  const d = String(100000000 + sequence * 7919).slice(0, 9).split('').map(Number);
   if (d[0] === 0) d[0] = 1;
-  const tek = d[0] + d[2] + d[4] + d[6] + d[8];
-  const cift = d[1] + d[3] + d[5] + d[7];
-  d.push((((tek * 7 - cift) % 10) + 10) % 10);
+  const oddSum = d[0] + d[2] + d[4] + d[6] + d[8];
+  const evenSum = d[1] + d[3] + d[5] + d[7];
+  d.push((((oddSum * 7 - evenSum) % 10) + 10) % 10);
   d.push(d.reduce((a, b) => a + b, 0) % 10);
   return d.join('');
 }
 
-let telefonSira = 0;
-const telefon = () => `05${sec(['32', '33', '35', '42', '44', '53', '54', '55'])}${String(1000000 + telefonSira++ * 7331).slice(-7)}`;
+let phoneSequence = 0;
+const phone = () => `05${pick(['32', '33', '35', '42', '44', '53', '54', '55'])}${String(1000000 + phoneSequence++ * 7331).slice(-7)}`;
 
 /** Bugünden geriye doğru hafta içi günler (bugün dahil), en eskiden yeniye. */
-function haftaIci(gunSayisi) {
-  const gunler = [];
+function weekdays(count) {
+  const days = [];
   const d = new Date();
-  while (gunler.length < gunSayisi) {
-    if (d.getDay() !== 0 && d.getDay() !== 6) gunler.unshift(iso(d));
+  while (days.length < count) {
+    if (d.getDay() !== 0 && d.getDay() !== 6) days.unshift(iso(d));
     d.setDate(d.getDate() - 1);
   }
-  return gunler;
+  return days;
 }
 
 // ---------- Veri ----------
 
-const KIZ = ['Zeynep', 'Elif', 'Defne', 'Ecrin', 'Asel', 'Nehir', 'Azra', 'Eylül', 'Duru', 'Mira', 'Ela', 'Yağmur', 'Beren', 'Ada', 'İpek', 'Su'];
-const ERKEK = ['Yusuf', 'Eymen', 'Ömer', 'Mustafa', 'Kerem', 'Aras', 'Emir', 'Alparslan', 'Miraç', 'Göktuğ', 'Efe', 'Berat', 'Kuzey', 'Çınar', 'Arda', 'Batuhan'];
-const SOYAD = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Yıldırım', 'Öztürk', 'Aydın', 'Özdemir', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt', 'Özkan', 'Şimşek', 'Polat', 'Erdoğan', 'Güneş', 'Aksoy'];
-const ANNE = ['Ayşe', 'Fatma', 'Emine', 'Hatice', 'Zehra', 'Merve', 'Esra', 'Büşra', 'Sevgi', 'Derya', 'Gülsüm', 'Özlem'];
-const BABA = ['Mehmet', 'Ahmet', 'Ali', 'Hüseyin', 'Hasan', 'İbrahim', 'Murat', 'Osman', 'Serkan', 'Emre', 'Kadir', 'Burak'];
-const ADRESLER = ['Bahçelievler Mah. Gül Sok. No: 12', 'Yeşilyurt Mah. Lale Cad. No: 4/3', 'Kültür Mah. Çınar Sok. No: 27', 'Merkez Mah. İstiklal Cad. No: 88/5'];
+const GIRL_NAMES = ['Zeynep', 'Elif', 'Defne', 'Ecrin', 'Asel', 'Nehir', 'Azra', 'Eylül', 'Duru', 'Mira', 'Ela', 'Yağmur', 'Beren', 'Ada', 'İpek', 'Su'];
+const BOY_NAMES = ['Yusuf', 'Eymen', 'Ömer', 'Mustafa', 'Kerem', 'Aras', 'Emir', 'Alparslan', 'Miraç', 'Göktuğ', 'Efe', 'Berat', 'Kuzey', 'Çınar', 'Arda', 'Batuhan'];
+const LAST_NAMES = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Yıldırım', 'Öztürk', 'Aydın', 'Özdemir', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt', 'Özkan', 'Şimşek', 'Polat', 'Erdoğan', 'Güneş', 'Aksoy'];
+const MOTHER_NAMES = ['Ayşe', 'Fatma', 'Emine', 'Hatice', 'Zehra', 'Merve', 'Esra', 'Büşra', 'Sevgi', 'Derya', 'Gülsüm', 'Özlem'];
+const FATHER_NAMES = ['Mehmet', 'Ahmet', 'Ali', 'Hüseyin', 'Hasan', 'İbrahim', 'Murat', 'Osman', 'Serkan', 'Emre', 'Kadir', 'Burak'];
+const ADDRESSES = ['Bahçelievler Mah. Gül Sok. No: 12', 'Yeşilyurt Mah. Lale Cad. No: 4/3', 'Kültür Mah. Çınar Sok. No: 27', 'Merkez Mah. İstiklal Cad. No: 88/5'];
 
-const SINIFLAR = [
-  { ad: '5-A', okul: 'Atatürk Ortaokulu', sayi: 8 },
-  { ad: '6-A', okul: 'Cumhuriyet Ortaokulu', sayi: 8 },
-  { ad: '7-A', okul: 'Mimar Sinan Ortaokulu', sayi: 9 },
-  { ad: '8-A LGS', okul: 'Fatih Sultan Mehmet Ortaokulu', sayi: 10 },
+const CLASSROOMS = [
+  { name: '5-A', school: 'Atatürk Ortaokulu', studentCount: 8 },
+  { name: '6-A', school: 'Cumhuriyet Ortaokulu', studentCount: 8 },
+  { name: '7-A', school: 'Mimar Sinan Ortaokulu', studentCount: 9 },
+  { name: '8-A LGS', school: 'Fatih Sultan Mehmet Ortaokulu', studentCount: 10 },
 ];
 
-const DERSLER = ['Türkçe', 'Matematik', 'Fen Bilimleri', 'Sosyal Bilgiler', 'İngilizce', 'Din Kültürü'];
-const KONULAR = {
+const SUBJECTS = ['Türkçe', 'Matematik', 'Fen Bilimleri', 'Sosyal Bilgiler', 'İngilizce', 'Din Kültürü'];
+const TOPICS = {
   Türkçe: ['Paragrafta ana düşünce', 'Fiilimsiler', 'Cümle türleri', 'Yazım kuralları'],
   Matematik: ['Üslü ifadeler', 'Kareköklü ifadeler', 'Oran orantı', 'Veri analizi', 'Cebirsel ifadeler'],
   'Fen Bilimleri': ['Mevsimler ve iklim', 'DNA ve genetik kod', 'Basınç', 'Madde ve endüstri'],
@@ -92,91 +92,91 @@ const KONULAR = {
   'Din Kültürü': ['Kader inancı', 'Zekât ve sadaka'],
 };
 
-const sifre = randomBytes(6).toString('base64url');
-const OGRETMENLER = [
-  { ad: 'Zeynep', soyad: 'Aydın', kadi: 'demo.zeynep' },
-  { ad: 'Murat', soyad: 'Koç', kadi: 'demo.murat' },
-  { ad: 'Selin', soyad: 'Güneş', kadi: 'demo.selin' },
+const password = randomBytes(6).toString('base64url');
+const TEACHERS = [
+  { firstName: 'Zeynep', lastName: 'Aydın', username: 'demo.zeynep' },
+  { firstName: 'Murat', lastName: 'Koç', username: 'demo.murat' },
+  { firstName: 'Selin', lastName: 'Güneş', username: 'demo.selin' },
 ];
 
 db.exec('BEGIN');
 try {
   // Öğretmenler
-  const ogretmenIdleri = OGRETMENLER.map((o) =>
-    calistir("INSERT INTO kullanicilar (ad, soyad, kullanici_adi, sifre_hash, rol) VALUES (?, ?, ?, ?, 'ogretmen')", o.ad, o.soyad, o.kadi, sifreHash(sifre)),
+  const teacherIds = TEACHERS.map((o) =>
+    execute("INSERT INTO users (first_name, last_name, username, password_hash, role) VALUES (?, ?, ?, ?, 'teacher')", o.firstName, o.lastName, o.username, hashPassword(password)),
   );
 
   // Ders tanımları
-  const dersId = {};
-  for (const ad of DERSLER) {
-    calistir('INSERT OR IGNORE INTO dersler (ad) VALUES (?)', ad);
-    dersId[ad] = bir('SELECT id FROM dersler WHERE ad = ?', ad).id;
+  const subjectIds = {};
+  for (const subjectName of SUBJECTS) {
+    execute('INSERT OR IGNORE INTO subjects (name) VALUES (?)', subjectName);
+    subjectIds[subjectName] = queryOne('SELECT id FROM subjects WHERE name = ?', subjectName).id;
   }
 
   // Sınıflar (mevcut sınıflar korunur; aynı ad varsa o kullanılır)
-  const siniflar = SINIFLAR.map((s, i) => {
-    const varolan = bir('SELECT id FROM siniflar WHERE donem_id = ? AND ad = ?', donem.id, s.ad);
-    const ogretmen = ogretmenIdleri[i % ogretmenIdleri.length];
-    const id = varolan?.id ?? calistir('INSERT INTO siniflar (donem_id, ad, sinif_ogretmeni_id) VALUES (?, ?, ?)', donem.id, s.ad, ogretmen);
-    return { ...s, id, ogretmen };
+  const classroomRecords = CLASSROOMS.map((s, i) => {
+    const existing = queryOne('SELECT id FROM classes WHERE period_id = ? AND name = ?', period.id, s.name);
+    const teacherId = teacherIds[i % teacherIds.length];
+    const id = existing?.id ?? execute('INSERT INTO classes (period_id, name, homeroom_teacher_id) VALUES (?, ?, ?)', period.id, s.name, teacherId);
+    return { ...s, id, teacherId };
   });
 
   // Öğrenciler ve veliler
-  const baslangic = donem.baslangic;
-  let sira = 1 + (bir('SELECT COUNT(*) AS n FROM ogrenciler').n ?? 0);
-  let no = 100 + sira;
-  const ogrenciler = [];
-  let oncekiVeli = null;
-  for (const s of siniflar) {
-    for (let i = 0; i < s.sayi; i++) {
-      const kiz = rastgele() < 0.5;
-      const ad = kiz ? sec(KIZ) : sec(ERKEK);
-      const kardes = oncekiVeli && ogrenciler.length === 13; // bir kardeş çifti: aynı veliyi paylaşır
-      const soyad = kardes ? oncekiVeli.soyad : sec(SOYAD);
-      const tc = tcUret(sira++);
-      const id = calistir(
-        'INSERT INTO ogrenciler (sinif_id, okul_no, ad, soyad, tc, okul, adres, anne_baba_durumu) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        s.id, String(no++), ad, soyad, tc, s.okul, sec(ADRESLER), rastgele() < 0.85 ? 'Birlikte' : 'Ayrı / Boşanmış',
+  const startDate = period.start_date;
+  let sequence = 1 + (queryOne('SELECT COUNT(*) AS n FROM students').n ?? 0);
+  let studentNumber = 100 + sequence;
+  const students = [];
+  let previousGuardian = null;
+  for (const s of classroomRecords) {
+    for (let i = 0; i < s.studentCount; i++) {
+      const isGirl = random() < 0.5;
+      const firstName = isGirl ? pick(GIRL_NAMES) : pick(BOY_NAMES);
+      const hasSibling = previousGuardian && students.length === 13; // bir kardeş çifti: aynı veliyi paylaşır
+      const lastName = hasSibling ? previousGuardian.lastName : pick(LAST_NAMES);
+      const nationalId = generateNationalId(sequence++);
+      const id = execute(
+        'INSERT INTO students (class_id, student_number, first_name, last_name, national_id, school, address, parent_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        s.id, String(studentNumber++), firstName, lastName, nationalId, s.school, pick(ADDRESSES), random() < 0.85 ? 'together' : 'separated',
       );
-      calistir('INSERT INTO sinif_kayitlari (ogrenci_id, sinif_id, baslangic) VALUES (?, ?, ?)', id, s.id, baslangic);
+      execute('INSERT INTO enrollments (student_id, class_id, start_date) VALUES (?, ?, ?)', id, s.id, startDate);
 
-      if (kardes) {
-        calistir('INSERT INTO ogrenci_veli (ogrenci_id, veli_id, yakinlik) VALUES (?, ?, ?)', id, oncekiVeli.id, 'Anne');
-      } else if (rastgele() < 0.92) {
+      if (hasSibling) {
+        execute('INSERT INTO student_guardians (student_id, guardian_id, relationship) VALUES (?, ?, ?)', id, previousGuardian.id, 'mother');
+      } else if (random() < 0.92) {
         // Birkaç öğrencinin velisi bilerek eksik bırakılır (panelde "Velisi olmayan" görünsün).
-        const anne = calistir('INSERT INTO veliler (ad, soyad, telefon) VALUES (?, ?, ?)', sec(ANNE), soyad, telefon());
-        calistir('INSERT INTO ogrenci_veli (ogrenci_id, veli_id, yakinlik) VALUES (?, ?, ?)', id, anne, 'Anne');
-        if (rastgele() < 0.5) {
-          const baba = calistir('INSERT INTO veliler (ad, soyad, telefon, sms_alsin) VALUES (?, ?, ?, ?)', sec(BABA), soyad, telefon(), rastgele() < 0.7 ? 1 : 0);
-          calistir('INSERT INTO ogrenci_veli (ogrenci_id, veli_id, yakinlik) VALUES (?, ?, ?)', id, baba, 'Baba');
+        const motherId = execute('INSERT INTO guardians (first_name, last_name, phone) VALUES (?, ?, ?)', pick(MOTHER_NAMES), lastName, phone());
+        execute('INSERT INTO student_guardians (student_id, guardian_id, relationship) VALUES (?, ?, ?)', id, motherId, 'mother');
+        if (random() < 0.5) {
+          const fatherId = execute('INSERT INTO guardians (first_name, last_name, phone, receives_sms) VALUES (?, ?, ?, ?)', pick(FATHER_NAMES), lastName, phone(), random() < 0.7 ? 1 : 0);
+          execute('INSERT INTO student_guardians (student_id, guardian_id, relationship) VALUES (?, ?, ?)', id, fatherId, 'father');
         }
-        oncekiVeli = { id: anne, soyad };
+        previousGuardian = { id: motherId, lastName };
       }
-      ogrenciler.push({ id, ad, soyad, sinif: s });
+      students.push({ id, firstName, lastName, classroom: s });
     }
   }
 
   // Yoklama: son 15 hafta içi gün. Bugün son sınıfın yoklaması alınmamış bırakılır.
-  const gunler = haftaIci(15).filter((g) => g >= baslangic);
-  const bugun = gunler.at(-1);
-  const riskli = new Set([ogrenciler[3].id, ogrenciler[20].id]);
-  const kurum = bir('SELECT kurum_adi FROM kurum_ayarlari WHERE id = 1')?.kurum_adi ?? 'Dershane';
-  for (const g of gunler) {
-    for (const o of ogrenciler) {
-      if (g === bugun && o.sinif === siniflar.at(-1)) continue;
-      const r = rastgele();
-      const durum = riskli.has(o.id) ? (r < 0.55 ? 'Y' : r < 0.65 ? 'GK' : 'G') : r < 0.88 ? 'G' : r < 0.94 ? 'Y' : r < 0.98 ? 'GK' : 'I';
-      calistir('INSERT INTO yoklamalar (ogrenci_id, tarih, durum, alan_kullanici_id, kayit_zamani) VALUES (?, ?, ?, ?, ?)', o.id, g, durum, o.sinif.ogretmen, `${g} 09:${iki(5 + (o.id % 40))}:00`);
+  const days = weekdays(15).filter((g) => g >= startDate);
+  const today = days.at(-1);
+  const atRiskStudents = new Set([students[3].id, students[20].id]);
+  const institutionName = queryOne('SELECT institution_name FROM institution_settings WHERE id = 1')?.institution_name ?? 'Dershane';
+  for (const g of days) {
+    for (const o of students) {
+      if (g === today && o.classroom === classroomRecords.at(-1)) continue;
+      const r = random();
+      const status = atRiskStudents.has(o.id) ? (r < 0.55 ? 'absent' : r < 0.65 ? 'late' : 'present') : r < 0.88 ? 'present' : r < 0.94 ? 'absent' : r < 0.98 ? 'late' : 'excused';
+      execute('INSERT INTO attendance_records (student_id, date, status, recorded_by, recorded_at) VALUES (?, ?, ?, ?, ?)', o.id, g, status, o.classroom.teacherId, `${g} 09:${twoDigits(5 + (o.id % 40))}:00`);
 
       // Geçmiş devamsızlıkların velisine bildirim gitmiş; bugünkülerin bir kısmı bekliyor.
-      if (durum === 'Y' && (g !== bugun || rastgele() < 0.4)) {
-        const veli = bir('SELECT v.id, v.telefon FROM ogrenci_veli ov JOIN veliler v ON v.id = ov.veli_id WHERE ov.ogrenci_id = ? AND v.sms_alsin = 1 LIMIT 1', o.id);
-        if (veli) {
-          const [y, a, gun] = g.split('-');
-          calistir(
-            `INSERT INTO bildirimler (gonderen_id, veli_id, ogrenci_id, telefon, metin, tur, kanal, ilgili_tarih, sonuc, tarih) VALUES (?, ?, ?, ?, ?, 'devamsizlik', 'sms', ?, 'acildi', ?)`,
-            o.sinif.ogretmen, veli.id, o.id, veli.telefon,
-            `Sayın veli, öğrenciniz ${o.ad} ${o.soyad} ${gun}.${a}.${y} tarihinde derse katılmamıştır. ${kurum}`,
+      if (status === 'absent' && (g !== today || random() < 0.4)) {
+        const guardian = queryOne('SELECT v.id, v.phone FROM student_guardians ov JOIN guardians v ON v.id = ov.guardian_id WHERE ov.student_id = ? AND v.receives_sms = 1 LIMIT 1', o.id);
+        if (guardian) {
+          const [y, a, day] = g.split('-');
+          execute(
+            `INSERT INTO notifications (sender_id, guardian_id, student_id, phone, message, type, channel, related_date, result, sent_at) VALUES (?, ?, ?, ?, ?, 'absence', 'sms', ?, 'opened', ?)`,
+            o.classroom.teacherId, guardian.id, o.id, guardian.phone,
+            `Sayın veli, öğrenciniz ${o.firstName} ${o.lastName} ${day}.${a}.${y} tarihinde derse katılmamıştır. ${institutionName}`,
             g, `${g} 09:30:00`,
           );
         }
@@ -185,33 +185,33 @@ try {
   }
 
   // Ders kayıtları: son 6 hafta içi günde her sınıfa 2 ders.
-  const dersSirasi = Object.keys(KONULAR);
-  for (const g of gunler.slice(-6)) {
-    siniflar.forEach((s, i) => {
-      for (const saat of [1, 2]) {
-        const ders = dersSirasi[(i + saat + gunler.indexOf(g)) % dersSirasi.length];
-        const odev = rastgele() < 0.4 ? `${sec(['Test kitabı', 'Kaynak kitap', 'Çalışma föyü'])} sayfa ${10 + Math.floor(rastgele() * 80)}-${95 + Math.floor(rastgele() * 20)}` : null;
-        calistir(
-          'INSERT OR IGNORE INTO ders_kayitlari (sinif_id, ders_id, ogretmen_id, tarih, ders_saati, konu, aciklama, odev) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-          s.id, dersId[ders], s.ogretmen, g, saat, sec(KONULAR[ders]), rastgele() < 0.3 ? 'Konu tekrarı ve soru çözümü yapıldı.' : null, odev,
+  const subjectNames = Object.keys(TOPICS);
+  for (const g of days.slice(-6)) {
+    classroomRecords.forEach((s, i) => {
+      for (const lessonNumber of [1, 2]) {
+        const subject = subjectNames[(i + lessonNumber + days.indexOf(g)) % subjectNames.length];
+        const homework = random() < 0.4 ? `${pick(['Test kitabı', 'Kaynak kitap', 'Çalışma föyü'])} sayfa ${10 + Math.floor(random() * 80)}-${95 + Math.floor(random() * 20)}` : null;
+        execute(
+          'INSERT OR IGNORE INTO lesson_logs (class_id, subject_id, teacher_id, date, lesson_number, topic, notes, homework) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          s.id, subjectIds[subject], s.teacherId, g, lessonNumber, pick(TOPICS[subject]), random() < 0.3 ? 'Konu tekrarı ve soru çözümü yapıldı.' : null, homework,
         );
       }
     });
   }
 
   // Duyurular
-  const duyuru = (baslik, icerik, tumKurum, gunOnce, sinifIdleri = []) => {
+  const createAnnouncement = (title, body, isInstitutionWide, daysAgo, classroomIds = []) => {
     const t = new Date();
-    t.setDate(t.getDate() - gunOnce);
-    const id = calistir(
-      'INSERT INTO duyurular (yazar_id, baslik, icerik, tum_kurum, olusturma, donem_id) VALUES (?, ?, ?, ?, ?, ?)',
-      yonetici.id, baslik, icerik, tumKurum ? 1 : 0, `${iso(t)} 14:00:00`, donem.id,
+    t.setDate(t.getDate() - daysAgo);
+    const id = execute(
+      'INSERT INTO announcements (author_id, title, body, is_institution_wide, created_at, period_id) VALUES (?, ?, ?, ?, ?, ?)',
+      admin.id, title, body, isInstitutionWide ? 1 : 0, `${iso(t)} 14:00:00`, period.id,
     );
-    for (const sid of sinifIdleri) calistir('INSERT INTO duyuru_siniflari (duyuru_id, sinif_id) VALUES (?, ?)', id, sid);
+    for (const classroomId of classroomIds) execute('INSERT INTO announcement_classes (announcement_id, class_id) VALUES (?, ?)', id, classroomId);
   };
-  duyuru('Veli toplantısı', 'Sayın veliler, dönem değerlendirme toplantımız cumartesi saat 11.00’de kurumumuzda yapılacaktır.', true, 9);
-  duyuru('LGS deneme sınavı', '8-A LGS öğrencilerimizin deneme sınavı pazar saat 10.00’da başlayacaktır. Kalem ve silgi getirmeyi unutmayın.', false, 4, [siniflar[3].id]);
-  duyuru('Ders saati değişikliği', 'Perşembe günkü İngilizce dersi 16.30’a alınmıştır.', false, 1, [siniflar[0].id, siniflar[1].id]);
+  createAnnouncement('Veli toplantısı', 'Sayın veliler, dönem değerlendirme toplantımız cumartesi saat 11.00’de kurumumuzda yapılacaktır.', true, 9);
+  createAnnouncement('LGS deneme sınavı', '8-A LGS öğrencilerimizin deneme sınavı pazar saat 10.00’da başlayacaktır. Kalem ve silgi getirmeyi unutmayın.', false, 4, [classroomRecords[3].id]);
+  createAnnouncement('Ders saati değişikliği', 'Perşembe günkü İngilizce dersi 16.30’a alınmıştır.', false, 1, [classroomRecords[0].id, classroomRecords[1].id]);
 
   db.exec('COMMIT');
 } catch (e) {
@@ -220,12 +220,12 @@ try {
 }
 
 writeFileSync(
-  path.join(path.dirname(DOSYA), 'demo-giris.txt'),
-  `Demo öğretmen hesapları (yalnızca geliştirme)\nKullanıcı adları: ${OGRETMENLER.map((o) => o.kadi).join(', ')}\nŞifre: ${sifre}\n`,
+  path.join(path.dirname(DATABASE_PATH), 'demo-giris.txt'),
+  `Demo öğretmen hesapları (yalnızca geliştirme)\nKullanıcı adları: ${TEACHERS.map((o) => o.username).join(', ')}\nŞifre: ${password}\n`,
 );
-const say = (t) => bir(`SELECT COUNT(*) AS n FROM ${t}`).n;
+const count = (t) => queryOne(`SELECT COUNT(*) AS n FROM ${t}`).n;
 console.log(
-  `Demo verisi eklendi: ${say('siniflar')} sınıf, ${say('ogrenciler')} öğrenci, ${say('veliler')} veli, ${say('yoklamalar')} yoklama, ` +
-    `${say('ders_kayitlari')} ders kaydı, ${say('duyurular')} duyuru, ${say('bildirimler')} bildirim.`,
+  `Demo verisi eklendi: ${count('classes')} sınıf, ${count('students')} öğrenci, ${count('guardians')} veli, ${count('attendance_records')} yoklama, ` +
+    `${count('lesson_logs')} ders kaydı, ${count('announcements')} duyuru, ${count('notifications')} bildirim.`,
 );
-console.log(`Öğretmen giriş bilgileri: ${path.join(path.dirname(DOSYA), 'demo-giris.txt')}`);
+console.log(`Öğretmen giriş bilgileri: ${path.join(path.dirname(DATABASE_PATH), 'demo-giris.txt')}`);

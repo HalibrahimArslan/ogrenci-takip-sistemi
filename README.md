@@ -21,7 +21,7 @@ npm run build
 npm start            # varsayılan port 3000
 ```
 
-İlk açılışta kurum (dershane) adı ve yönetici hesabı oluşturulur. Veriler `data/ogrenci-takip.db` dosyasındadır
+İlk açılışta kurum (dershane) adı ve yönetici hesabı oluşturulur. Veriler SQLite veritabanında saklanır
 (`DB_PATH` ile değiştirilebilir). Telefona PWA olarak kurulabilmesi için uygulama HTTPS ile yayınlanmalıdır.
 
 WhatsApp ile otomatik bildirim için `.env.example` dosyasını `.env.local` olarak kopyalayıp doldurun:
@@ -42,10 +42,12 @@ WhatsApp ile otomatik bildirim için `.env.example` dosyasını `.env.local` ola
 
 Yoklama kodları: **G** geldi, **Y** gelmedi, **GK** geç kaldı, **İ** izinli.
 
+Kod, dosya, veritabanı ve URL adları İngilizce; yalnızca kullanıcıya görünen metin Türkçe.
+
 ## Dokümanlar
 
-- [Tasarım dokümanı](docs/TASARIM.md): kararlar, roller, veri modeli, bildirimler, KVKK
-- [Ekranlar](docs/EKRANLAR.md): tasarım sistemi, ekran düzenleri, doğrulama kuralları
+- [Tasarım dokümanı](docs/ARCHITECTURE.md): kararlar, roller, veri modeli, bildirimler, KVKK
+- [Ekranlar](docs/SCREENS.md): tasarım sistemi, ekran düzenleri, doğrulama kuralları
 - [WhatsApp kurulumu](docs/WHATSAPP.md): Meta hesabı, şablonlar, ortam değişkenleri
 
 ## Klasör yapısı
@@ -59,7 +61,7 @@ src/
   components/         Paylaşılan bileşenler (İngilizce adlar; bkz. component-naming skill)
   lib/
     db.ts             SQLite bağlantısı ve şema geçişleri
-    queries.ts        Okuma sorguları (Türkçe tanımlayıcılarla)
+    queries.ts        Okuma sorguları (İngilizce tanımlayıcılarla)
     actions/          Server Actions (yazma işlemleri; her biri yetki kontrol eder)
     session.ts        Oturum çerezi, şifre (scrypt), yetki
     whatsapp.ts       WhatsApp Cloud API istemcisi

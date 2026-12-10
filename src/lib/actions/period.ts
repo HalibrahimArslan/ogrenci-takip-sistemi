@@ -2,23 +2,23 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { calistir, hepsi, islem } from '../db';
-import { yoneticiGerekli } from '../session';
-import { aktifDonem } from '../queries';
-import { bugun } from '../date';
+import { execute, queryAll, withTransaction } from '../db';
+import { requireAdmin } from '../session';
+import { getActivePeriod } from '../queries';
+import { getToday } from '../date';
 import { parseWithZod } from '@conform-to/zod/v4';
 import type { SubmissionResult } from '@conform-to/react';
-import { donemGecisSemasi, donemSemasi } from '../schemas';
+import { periodRolloverSchema, periodSchema } from '../schemas';
 
 /** Aktif dönemin adını ve tarihlerini günceller. */
-export async function donemGuncelle(_: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
-  await yoneticiGerekli();
-  const sonuc = parseWithZod(f, { schema: donemSemasi });
-  if (sonuc.status !== 'success') return sonuc.reply();
-  const { ad, baslangic, bitis } = sonuc.value;
-  calistir("UPDATE donemler SET ad = ?, baslangic = ?, bitis = ? WHERE durum = 'aktif'", ad, baslangic, bitis);
+export async function updatePeriod(_: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
+  await requireAdmin();
+  const result = parseWithZod(f, { schema: periodSchema });
+  if (result.status !== 'success') return result.reply();
+  const { name, startDate, endDate } = result.value;
+  execute("UPDATE periods SET name = ?, start_date = ?, end_date = ? WHERE status = 'active'", name, startDate, endDate);
   revalidatePath('/', 'layout');
-  return sonuc.reply();
+  return result.reply();
 }
 
 /**
@@ -27,63 +27,63 @@ export async function donemGuncelle(_: SubmissionResult<string[]> | undefined, f
  * 2. Seçilen sınıflar yeni adlarıyla kopyalanır (sınıf öğretmeni korunur).
  * 3. Öğrenciler sınıflarının kopyasına aktarılır; "ayrılıyor" işaretliler ve sınıfı kopyalanmayanlar pasife alınır.
  */
-export async function yeniDonemeGec(_: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
-  await yoneticiGerekli();
-  const eski = aktifDonem();
-  const sonuc = parseWithZod(f, { schema: donemGecisSemasi });
-  if (sonuc.status !== 'success') return sonuc.reply();
-  const { ad, baslangic, bitis } = sonuc.value;
+export async function rollOverToNewPeriod(_: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
+  await requireAdmin();
+  const activePeriod = getActivePeriod();
+  const result = parseWithZod(f, { schema: periodRolloverSchema });
+  if (result.status !== 'success') return result.reply();
+  const { name, startDate, endDate } = result.value;
   const h: Record<string, string[]> = {};
-  if (baslangic <= eski.baslangic) h.baslangic = ['Yeni dönem, aktif dönemden sonra başlamalı.'];
+  if (startDate <= activePeriod.startDate) h.startDate = ['Yeni dönem, aktif dönemden sonra başlamalı.'];
 
-  const eskiSiniflar = hepsi<{ id: number; ad: string; sinif_ogretmeni_id: number | null }>(
-    'SELECT id, ad, sinif_ogretmeni_id FROM siniflar WHERE donem_id = ?',
-    eski.id,
+  const previousClassrooms = queryAll<{ id: number; name: string; homeroomTeacherId: number | null }>(
+    'SELECT id, name, homeroom_teacher_id FROM classes WHERE period_id = ?',
+    activePeriod.id,
   );
-  const kopyalanacak = new Set(sonuc.value.kopya.map(Number));
-  const yeniAdlar = new Map<number, string>();
-  for (const s of eskiSiniflar) {
-    if (!kopyalanacak.has(s.id)) continue;
-    const sinifAdi = String(f.get(`ad-${s.id}`) ?? '').trim().toLocaleUpperCase('tr');
-    if (!sinifAdi || sinifAdi.length > 20) h[`ad-${s.id}`] = ['Sınıf adını girin (en fazla 20 karakter).'];
-    else if ([...yeniAdlar.values()].includes(sinifAdi)) h[`ad-${s.id}`] = ['Bu ad başka bir sınıfa verildi.'];
-    yeniAdlar.set(s.id, sinifAdi);
+  const classroomsToCopy = new Set(result.value.copyClassroomIds.map(Number));
+  const newNames = new Map<number, string>();
+  for (const s of previousClassrooms) {
+    if (!classroomsToCopy.has(s.id)) continue;
+    const classroomName = String(f.get(`name-${s.id}`) ?? '').trim().toLocaleUpperCase('tr');
+    if (!classroomName || classroomName.length > 20) h[`name-${s.id}`] = ['Sınıf adını girin (en fazla 20 karakter).'];
+    else if ([...newNames.values()].includes(classroomName)) h[`name-${s.id}`] = ['Bu ad başka bir sınıfa verildi.'];
+    newNames.set(s.id, classroomName);
   }
-  if (f.get('onay') !== 'on') h.onay = ['Geçişi onaylayın.'];
-  if (Object.keys(h).length) return sonuc.reply({ fieldErrors: h });
+  if (f.get('confirmed') !== 'on') h.confirmed = ['Geçişi onaylayın.'];
+  if (Object.keys(h).length) return result.reply({ fieldErrors: h });
 
-  const ayrilan = new Set(sonuc.value.ayril.map(Number));
-  const ogrenciler = hepsi<{ id: number; sinif_id: number }>(
-    'SELECT o.id, o.sinif_id FROM ogrenciler o JOIN siniflar s ON s.id = o.sinif_id WHERE s.donem_id = ? AND o.aktif = 1',
-    eski.id,
+  const leavingStudents = new Set(result.value.leavingStudentIds.map(Number));
+  const students = queryAll<{ id: number; classroomId: number }>(
+    'SELECT o.id, o.class_id FROM students o JOIN classes s ON s.id = o.class_id WHERE s.period_id = ? AND o.is_active = 1',
+    activePeriod.id,
   );
-  const gun = bugun();
+  const day = getToday();
 
-  islem(() => {
-    calistir("UPDATE donemler SET durum = 'arsiv' WHERE id = ?", eski.id);
-    const yeniDonem = calistir("INSERT INTO donemler (ad, baslangic, bitis, durum) VALUES (?, ?, ?, 'aktif')", ad, baslangic, bitis).id;
-    const harita = new Map<number, number>();
-    for (const s of eskiSiniflar) {
-      if (!kopyalanacak.has(s.id)) continue;
-      const yeni = calistir(
-        'INSERT INTO siniflar (donem_id, ad, sinif_ogretmeni_id, kopya_kaynagi_id) VALUES (?, ?, ?, ?)',
-        yeniDonem, yeniAdlar.get(s.id)!, s.sinif_ogretmeni_id, s.id,
+  withTransaction(() => {
+    execute("UPDATE periods SET status = 'archived' WHERE id = ?", activePeriod.id);
+    const newPeriodId = execute("INSERT INTO periods (name, start_date, end_date, status) VALUES (?, ?, ?, 'active')", name, startDate, endDate).id;
+    const classroomMap = new Map<number, number>();
+    for (const s of previousClassrooms) {
+      if (!classroomsToCopy.has(s.id)) continue;
+      const newClassroomId = execute(
+        'INSERT INTO classes (period_id, name, homeroom_teacher_id, copied_from_id) VALUES (?, ?, ?, ?)',
+        newPeriodId, newNames.get(s.id)!, s.homeroomTeacherId, s.id,
       ).id;
-      harita.set(s.id, yeni);
+      classroomMap.set(s.id, newClassroomId);
     }
-    for (const o of ogrenciler) {
-      const hedef = harita.get(o.sinif_id);
-      if (!ayrilan.has(o.id) && hedef) {
-        calistir("UPDATE sinif_kayitlari SET bitis = ?, ayrilma_nedeni = 'aktarildi' WHERE ogrenci_id = ? AND sinif_id = ?", gun, o.id, o.sinif_id);
-        calistir('INSERT OR REPLACE INTO sinif_kayitlari (ogrenci_id, sinif_id, baslangic) VALUES (?, ?, ?)', o.id, hedef, baslangic);
-        calistir('UPDATE ogrenciler SET sinif_id = ? WHERE id = ?', hedef, o.id);
+    for (const o of students) {
+      const newClassroomId = classroomMap.get(o.classroomId);
+      if (!leavingStudents.has(o.id) && newClassroomId) {
+        execute("UPDATE enrollments SET end_date = ?, leave_reason = 'transferred' WHERE student_id = ? AND class_id = ?", day, o.id, o.classroomId);
+        execute('INSERT OR REPLACE INTO enrollments (student_id, class_id, start_date) VALUES (?, ?, ?)', o.id, newClassroomId, startDate);
+        execute('UPDATE students SET class_id = ? WHERE id = ?', newClassroomId, o.id);
       } else {
-        calistir("UPDATE sinif_kayitlari SET bitis = ?, ayrilma_nedeni = 'ayrildi' WHERE ogrenci_id = ? AND sinif_id = ?", gun, o.id, o.sinif_id);
-        calistir('UPDATE ogrenciler SET aktif = 0 WHERE id = ?', o.id);
+        execute("UPDATE enrollments SET end_date = ?, leave_reason = 'left' WHERE student_id = ? AND class_id = ?", day, o.id, o.classroomId);
+        execute('UPDATE students SET is_active = 0 WHERE id = ?', o.id);
       }
     }
   });
   revalidatePath('/', 'layout');
-  redirect('/admin/periods?gecis=tamam');
+  redirect('/admin/periods?rollover=done');
 }
 

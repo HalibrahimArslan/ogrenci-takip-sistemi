@@ -4,8 +4,8 @@ import { useActionState, useState } from 'react';
 import { useForm } from '@conform-to/react';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { DateField } from '@/components/DateField';
-import { yeniDonemeGec } from '@/lib/actions/period';
-import { donemGecisSemasi } from '@/lib/schemas';
+import { rollOverToNewPeriod } from '@/lib/actions/period';
+import { periodRolloverSchema } from '@/lib/schemas';
 import { Card, FieldError, Notice, Section, StickyActionBar, TextField } from '@/components/ui';
 
 type Classroom = { id: number; name: string; teacher: string | null; suggestedName: string };
@@ -30,23 +30,23 @@ export function RolloverWizard({ currentName, suggestedStart, suggestedEnd, clas
   classrooms: Classroom[];
   students: Student[];
 }) {
-  const [lastResult, action, pending] = useActionState(yeniDonemeGec, undefined);
+  const [lastResult, action, pending] = useActionState(rollOverToNewPeriod, undefined);
   const [form, fields] = useForm({
     lastResult,
     defaultValue: {
-      ad: '',
-      baslangic: suggestedStart,
-      bitis: suggestedEnd,
-      kopya: classrooms.map((c) => String(c.id)),
-      ayril: [],
-      onay: false,
+      name: '',
+      startDate: suggestedStart,
+      endDate: suggestedEnd,
+      copyClassroomIds: classrooms.map((c) => String(c.id)),
+      leavingStudentIds: [],
+      confirmed: false,
     },
-    onValidate: ({ formData }) => parseWithZod(formData, { schema: donemGecisSemasi }),
+    onValidate: ({ formData }) => parseWithZod(formData, { schema: periodRolloverSchema }),
     shouldValidate: 'onBlur',
     shouldRevalidate: 'onInput',
   });
-  const [copied, setCopied] = useState<Set<number>>(() => new Set(stringArray(fields.kopya.initialValue).map(Number)));
-  const [leaving, setLeaving] = useState<Set<number>>(() => new Set(stringArray(fields.ayril.initialValue).map(Number)));
+  const [copied, setCopied] = useState<Set<number>>(() => new Set(stringArray(fields.copyClassroomIds.initialValue).map(Number)));
+  const [leaving, setLeaving] = useState<Set<number>>(() => new Set(stringArray(fields.leavingStudentIds.initialValue).map(Number)));
   const errors = lastResult?.error ?? {};
   const dynamicError = (name: string) => {
     const value = errors[name];
@@ -67,9 +67,9 @@ export function RolloverWizard({ currentName, suggestedStart, suggestedEnd, clas
     <form id={form.id} action={action} onSubmit={form.onSubmit} className="space-y-2" noValidate>
       <Section title="1. Yeni dönem" />
       <Card className="grid gap-4 p-4 md:grid-cols-3 lg:p-5">
-        <TextField label="Dönem adı" field={fields.ad} placeholder="örn. 2027-2028" maxLength={60} />
-        <DateField label="Başlangıç" field={fields.baslangic} />
-        <DateField label="Bitiş" field={fields.bitis} min={fields.baslangic.value} />
+        <TextField label="Dönem adı" field={fields.name} placeholder="örn. 2027-2028" maxLength={60} />
+        <DateField label="Başlangıç" field={fields.startDate} />
+        <DateField label="Bitiş" field={fields.endDate} min={fields.startDate.value} />
       </Card>
 
       <Section title="2. Kopyalanacak sınıflar" />
@@ -77,14 +77,14 @@ export function RolloverWizard({ currentName, suggestedStart, suggestedEnd, clas
       <Card className="divide-y divide-divider">
         {classrooms.map((c) => {
           const on = copied.has(c.id);
-          const name = `ad-${c.id}`;
+          const name = `name-${c.id}`;
           return (
             <div key={c.id} className="grid items-center gap-3 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
               <label className="flex min-h-11 cursor-pointer items-center gap-3">
                 <input
                   type="checkbox"
-                  name={fields.kopya.name}
-                  form={fields.kopya.formId}
+                  name={fields.copyClassroomIds.name}
+                  form={fields.copyClassroomIds.formId}
                   value={c.id}
                   checked={on}
                   onChange={() => setCopied((s) => toggle(s, c.id))}
@@ -136,8 +136,8 @@ export function RolloverWizard({ currentName, suggestedStart, suggestedEnd, clas
                   <label key={s.id} className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
                     <input
                       type="checkbox"
-                      name={fields.ayril.name}
-                      form={fields.ayril.formId}
+                      name={fields.leavingStudentIds.name}
+                      form={fields.leavingStudentIds.formId}
                       value={s.id}
                       checked={leaving.has(s.id) || !copied.has(c.id)}
                       disabled={!copied.has(c.id)}
@@ -164,10 +164,10 @@ export function RolloverWizard({ currentName, suggestedStart, suggestedEnd, clas
           &ldquo;{currentName}&rdquo; arşive alınacak; yoklama, ders kaydı ve duyuruları değiştirilemeyecek. Bu işlem geri alınamaz; önce veritabanı dosyasının yedeğini alın.
         </Notice>
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
-          <input key={fields.onay.key} type="checkbox" name={fields.onay.name} form={fields.onay.formId} defaultChecked={!!fields.onay.initialValue} className="size-5 accent-primary" />
+          <input key={fields.confirmed.key} type="checkbox" name={fields.confirmed.name} form={fields.confirmed.formId} defaultChecked={!!fields.confirmed.initialValue} className="size-5 accent-primary" />
           Okudum, yeni döneme geçmek istiyorum.
         </label>
-        <FieldError id={fields.onay.errorId}>{fields.onay.errors?.[0]}</FieldError>
+        <FieldError id={fields.confirmed.errorId}>{fields.confirmed.errors?.[0]}</FieldError>
         {form.errors?.[0] ? <FieldError id={form.errorId}>{form.errors[0]}</FieldError> : null}
       </Card>
       <StickyActionBar>

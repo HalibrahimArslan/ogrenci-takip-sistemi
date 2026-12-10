@@ -1,96 +1,96 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { calistir, hepsi } from '../db';
-import { kullaniciGerekli, kurumAdi } from '../session';
-import { ogrenciVelileri, sinifaYetkili } from '../queries';
-import { devamsizlikMetni, tekSatir, topluKaynak } from '../notificationData';
-import { kisaTarih } from '../date';
-import { sablonGonder, whatsappAcik } from '../whatsapp';
-import type { Kullanici } from '../types';
+import { execute, queryAll } from '../db';
+import { requireUser, getInstitutionName } from '../session';
+import { listStudentGuardians, canAccessClassroom } from '../queries';
+import { buildAbsenceMessage, toSingleLine, getBulkNotificationSource } from '../notificationData';
+import { formatShortDate } from '../date';
+import { sendTemplate, isWhatsAppEnabled } from '../whatsapp';
+import type { User } from '../types';
 
-type Tur = 'devamsizlik' | 'duyuru' | 'odev';
+type NotificationType = 'absence' | 'announcement' | 'homework';
 
-export interface GonderimRaporu {
-  gonderilen?: number;
-  hatali?: { ad: string; hata: string }[];
-  mesaj?: string;
+export interface DeliveryReport {
+  sentCount?: number;
+  failures?: { firstName: string; error: string }[];
+  message?: string;
 }
 
-function kaydet(k: Kullanici, b: {
-  veliId: number | null; ogrenciId?: number | null; duyuruId?: number | null; telefon: string; metin: string;
-  tur: Tur; kanal: 'whatsapp' | 'sms'; ilgiliTarih?: string | null; sonuc: string; hata?: string | null;
+function saveNotification(k: User, b: {
+  guardianId: number | null; studentId?: number | null; announcementId?: number | null; phone: string; message: string;
+  type: NotificationType; channel: 'whatsapp' | 'sms'; relatedDate?: string | null; result: string; error?: string | null;
 }) {
-  calistir(
-    `INSERT INTO bildirimler (gonderen_id, veli_id, ogrenci_id, duyuru_id, telefon, metin, tur, kanal, ilgili_tarih, sonuc, hata)
+  execute(
+    `INSERT INTO notifications (sender_id, guardian_id, student_id, announcement_id, phone, message, type, channel, related_date, result, error)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    k.id, b.veliId, b.ogrenciId ?? null, b.duyuruId ?? null, b.telefon, b.metin, b.tur, b.kanal, b.ilgiliTarih ?? null, b.sonuc, b.hata ?? null,
+    k.id, b.guardianId, b.studentId ?? null, b.announcementId ?? null, b.phone, b.message, b.type, b.channel, b.relatedDate ?? null, b.result, b.error ?? null,
   );
 }
 
 /** Devamsız öğrencilerin seçili velilerine WhatsApp şablon mesajı gönderir. */
-export async function devamsizWhatsapp(sinifId: number, tarih: string, _: GonderimRaporu, f: FormData): Promise<GonderimRaporu> {
-  const k = await kullaniciGerekli();
-  if (!sinifaYetkili(k, sinifId)) return { mesaj: 'Bu sınıf için yetkiniz yok.' };
-  if (!whatsappAcik()) return { mesaj: 'WhatsApp ayarlı değil.' };
-  const kurum = kurumAdi() ?? '';
-  const ogrenciler = hepsi<{ id: number; ad: string; soyad: string }>(
-    `SELECT o.id, o.ad, o.soyad FROM yoklamalar y JOIN ogrenciler o ON o.id = y.ogrenci_id
-     WHERE o.sinif_id = ? AND y.tarih = ? AND y.durum = 'Y'`,
-    sinifId, tarih,
+export async function sendAbsenceWhatsApp(classroomId: number, date: string, _: DeliveryReport, f: FormData): Promise<DeliveryReport> {
+  const k = await requireUser();
+  if (!canAccessClassroom(k, classroomId)) return { message: 'Bu sınıf için yetkiniz yok.' };
+  if (!isWhatsAppEnabled()) return { message: 'WhatsApp ayarlı değil.' };
+  const institution = getInstitutionName() ?? '';
+  const students = queryAll<{ id: number; firstName: string; lastName: string }>(
+    `SELECT o.id, o.first_name, o.last_name FROM attendance_records y JOIN students o ON o.id = y.student_id
+     WHERE o.class_id = ? AND y.date = ? AND y.status = 'absent'`,
+    classroomId, date,
   );
-  const secili = new Set(f.getAll('veli').map(String));
-  let gonderilen = 0;
-  const hatali: { ad: string; hata: string }[] = [];
-  for (const o of ogrenciler) {
-    const adSoyad = `${o.ad} ${o.soyad}`;
-    for (const v of ogrenciVelileri(o.id)) {
-      if (!secili.has(`${o.id}-${v.id}`)) continue;
-      const sonuc = await sablonGonder(v.telefon, 'devamsizlik', [tekSatir(adSoyad), kisaTarih(tarih), tekSatir(kurum)]);
-      kaydet(k, {
-        veliId: v.id, ogrenciId: o.id, telefon: v.telefon, metin: devamsizlikMetni(adSoyad, tarih, kurum), tur: 'devamsizlik',
-        kanal: 'whatsapp', ilgiliTarih: tarih, sonuc: sonuc.tamam ? 'gonderildi' : 'hata', hata: sonuc.tamam ? null : sonuc.hata,
+  const selected = new Set(f.getAll('guardianIds').map(String));
+  let sentCount = 0;
+  const failures: { firstName: string; error: string }[] = [];
+  for (const o of students) {
+    const fullName = `${o.firstName} ${o.lastName}`;
+    for (const v of listStudentGuardians(o.id)) {
+      if (!selected.has(`${o.id}-${v.id}`)) continue;
+      const result = await sendTemplate(v.phone, 'absence', [toSingleLine(fullName), formatShortDate(date), toSingleLine(institution)]);
+      saveNotification(k, {
+        guardianId: v.id, studentId: o.id, phone: v.phone, message: buildAbsenceMessage(fullName, date, institution), type: 'absence',
+        channel: 'whatsapp', relatedDate: date, result: result.success ? 'sent' : 'failed', error: result.success ? null : result.error,
       });
-      if (sonuc.tamam) gonderilen++;
-      else hatali.push({ ad: `${v.ad} ${v.soyad} (${adSoyad})`, hata: sonuc.hata });
+      if (result.success) sentCount++;
+      else failures.push({ firstName: `${v.firstName} ${v.lastName} (${fullName})`, error: result.error });
     }
   }
   revalidatePath('/', 'layout');
-  return { gonderilen, hatali };
+  return { sentCount, failures };
 }
 
 /** Duyuru veya ödevi tüm alıcılara WhatsApp ile gönderir. */
 // İkinci parametre useActionState'in önceki durumu; kullanılmıyor.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export async function topluWhatsapp(kaynak: { duyuruId?: number; dersKaydiId?: number }, _onceki: GonderimRaporu): Promise<GonderimRaporu> {
-  const k = await kullaniciGerekli();
-  if (!whatsappAcik()) return { mesaj: 'WhatsApp ayarlı değil.' };
-  const v = topluKaynak(kaynak, k);
-  if (!v) return { mesaj: 'Kayıt bulunamadı veya yetkiniz yok.' };
-  let gonderilen = 0;
-  const hatali: { ad: string; hata: string }[] = [];
-  for (const a of v.alicilar) {
-    const sonuc = await sablonGonder(a.telefon, v.tur, v.parametreler);
-    kaydet(k, {
-      veliId: a.veli_id, duyuruId: v.duyuruId, telefon: a.telefon, metin: v.metin, tur: v.tur, kanal: 'whatsapp',
-      sonuc: sonuc.tamam ? 'gonderildi' : 'hata', hata: sonuc.tamam ? null : sonuc.hata,
+export async function sendBulkWhatsApp(source: { announcementId?: number; lessonLogId?: number }, _previousState: DeliveryReport): Promise<DeliveryReport> {
+  const k = await requireUser();
+  if (!isWhatsAppEnabled()) return { message: 'WhatsApp ayarlı değil.' };
+  const v = getBulkNotificationSource(source, k);
+  if (!v) return { message: 'Kayıt bulunamadı veya yetkiniz yok.' };
+  let sentCount = 0;
+  const failures: { firstName: string; error: string }[] = [];
+  for (const a of v.recipients) {
+    const result = await sendTemplate(a.phone, v.type, v.parameters);
+    saveNotification(k, {
+      guardianId: a.guardianId, announcementId: v.announcementId, phone: a.phone, message: v.message, type: v.type, channel: 'whatsapp',
+      result: result.success ? 'sent' : 'failed', error: result.success ? null : result.error,
     });
-    if (sonuc.tamam) gonderilen++;
-    else hatali.push({ ad: a.ad, hata: sonuc.hata });
+    if (result.success) sentCount++;
+    else failures.push({ firstName: a.name, error: result.error });
   }
   revalidatePath('/', 'layout');
-  return { gonderilen, hatali };
+  return { sentCount, failures };
 }
 
 /** SMS bağlantısı açıldığında kayıt tutar (teslimat doğrulanamaz). */
-export async function smsAcildiKaydet(b: {
-  tur: Tur; metin: string; alicilar: { veliId: number; telefon: string }[]; ogrenciId?: number; duyuruId?: number; ilgiliTarih?: string;
+export async function recordSmsOpened(b: {
+  type: NotificationType; message: string; recipients: { guardianId: number; phone: string }[]; studentId?: number; announcementId?: number; relatedDate?: string;
 }) {
-  const k = await kullaniciGerekli();
-  for (const a of b.alicilar.slice(0, 50)) {
-    kaydet(k, {
-      veliId: a.veliId, ogrenciId: b.ogrenciId, duyuruId: b.duyuruId, telefon: a.telefon, metin: b.metin.slice(0, 2000),
-      tur: b.tur, kanal: 'sms', ilgiliTarih: b.ilgiliTarih, sonuc: 'acildi',
+  const k = await requireUser();
+  for (const a of b.recipients.slice(0, 50)) {
+    saveNotification(k, {
+      guardianId: a.guardianId, studentId: b.studentId, announcementId: b.announcementId, phone: a.phone, message: b.message.slice(0, 2000),
+      type: b.type, channel: 'sms', relatedDate: b.relatedDate, result: 'opened',
     });
   }
   revalidatePath('/', 'layout');

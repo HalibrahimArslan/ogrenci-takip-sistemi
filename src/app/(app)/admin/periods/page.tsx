@@ -1,17 +1,17 @@
 import Link from 'next/link';
 import { PeriodForm } from '@/components/PeriodForm';
 import { Badge, Card, Icon, ListRow, Notice, PageHeader, Section } from '@/components/ui';
-import { yoneticiGerekli } from '@/lib/session';
-import { aktifDonem, donemler } from '@/lib/queries';
-import { kisaTarih } from '@/lib/date';
+import { requireAdmin } from '@/lib/session';
+import { getActivePeriod, listPeriods } from '@/lib/queries';
+import { formatShortDate } from '@/lib/date';
 
 export const metadata = { title: 'Dönemler' };
 
 export default async function PeriodsPage({ searchParams }: PageProps<'/admin/periods'>) {
-  await yoneticiGerekli();
+  await requireAdmin();
   const sp = await searchParams;
-  const aktif = aktifDonem();
-  const liste = donemler();
+  const isActive = getActivePeriod();
+  const rows = listPeriods();
   return (
     <div>
       <PageHeader
@@ -24,7 +24,7 @@ export default async function PeriodsPage({ searchParams }: PageProps<'/admin/pe
           </Link>
         }
       />
-      {sp.gecis ? (
+      {sp.rollover ? (
         <div className="mb-4">
           <Notice tone="success">Yeni döneme geçildi. Önceki dönem arşive alındı.</Notice>
         </div>
@@ -33,19 +33,19 @@ export default async function PeriodsPage({ searchParams }: PageProps<'/admin/pe
         <section aria-label="Aktif dönem">
           <Section title="Aktif dönem" />
           <Card className="p-4 lg:p-5">
-            <PeriodForm key={`${aktif.id}-${aktif.ad}`} period={aktif} />
+            <PeriodForm key={`${isActive.id}-${isActive.name}`} period={isActive} />
           </Card>
         </section>
         <section aria-label="Tüm dönemler">
-          <Section title={`Tüm dönemler (${liste.length})`} />
+          <Section title={`Tüm dönemler (${rows.length})`} />
           <Card className="overflow-hidden">
-            {liste.map((d) => (
+            {rows.map((d) => (
               <ListRow
                 key={d.id}
                 href={`/admin/periods/${d.id}`}
-                title={d.ad}
-                subtitle={`${kisaTarih(d.baslangic)} – ${kisaTarih(d.bitis)} · ${d.sinif_sayisi} sınıf · ${d.ogrenci_sayisi} öğrenci`}
-                trailing={d.durum === 'aktif' ? <Badge tone="success">Aktif</Badge> : <Badge>Arşiv</Badge>}
+                title={d.name}
+                subtitle={`${formatShortDate(d.startDate)} – ${formatShortDate(d.endDate)} · ${d.classroomCount} sınıf · ${d.studentCount} öğrenci`}
+                trailing={d.status === 'active' ? <Badge tone="success">Aktif</Badge> : <Badge>Arşiv</Badge>}
               />
             ))}
           </Card>

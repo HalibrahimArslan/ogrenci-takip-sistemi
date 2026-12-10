@@ -3,46 +3,46 @@ import { notFound } from 'next/navigation';
 import { LessonForm } from '@/components/LessonForm';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { Notice, PageHeader } from '@/components/ui';
-import { bir } from '@/lib/db';
-import { dersSil } from '@/lib/actions/lesson';
-import { kullaniciGerekli } from '@/lib/session';
-import { aktifSinifMi, dersler, siniflar } from '@/lib/queries';
-import { bugun } from '@/lib/date';
-import type { DersKaydi } from '@/lib/types';
+import { queryOne } from '@/lib/db';
+import { deleteLessonLog } from '@/lib/actions/lesson';
+import { requireUser } from '@/lib/session';
+import { isClassroomActive, listSubjects, listClassrooms } from '@/lib/queries';
+import { getToday } from '@/lib/date';
+import type { LessonLog } from '@/lib/types';
 
 export const metadata = { title: 'Ders kaydı' };
 
 export default async function LessonDetailPage({ params }: PageProps<'/lessons/[id]'>) {
-  const k = await kullaniciGerekli();
-  const kayit = bir<DersKaydi>('SELECT * FROM ders_kayitlari WHERE id = ?', Number((await params).id));
-  if (!kayit) notFound();
-  const yetkili = aktifSinifMi(kayit.sinif_id) && (k.rol === 'yonetici' || kayit.ogretmen_id === k.id);
-  const gecen = bir<{ konu: string }>(
-    'SELECT konu FROM ders_kayitlari WHERE sinif_id = ? AND ders_id = ? AND (tarih < ? OR (tarih = ? AND ders_saati < ?)) ORDER BY tarih DESC, ders_saati DESC',
-    kayit.sinif_id, kayit.ders_id, kayit.tarih, kayit.tarih, kayit.ders_saati,
-  )?.konu;
+  const k = await requireUser();
+  const record = queryOne<LessonLog>('SELECT *, class_id AS classroom_id FROM lesson_logs WHERE id = ?', Number((await params).id));
+  if (!record) notFound();
+  const isAuthorized = isClassroomActive(record.classroomId) && (k.role === 'admin' || record.teacherId === k.id);
+  const previousLessons = queryOne<{ topic: string }>(
+    'SELECT topic FROM lesson_logs WHERE class_id = ? AND subject_id = ? AND (date < ? OR (date = ? AND lesson_number < ?)) ORDER BY date DESC, lesson_number DESC',
+    record.classroomId, record.subjectId, record.date, record.date, record.lessonNumber,
+  )?.topic;
   return (
     <div>
       <PageHeader
         title="Ders kaydı"
         backHref="/lessons"
         trailing={
-          kayit.odev && yetkili ? (
-            <Link href={`/notify/bulk?ders=${kayit.id}`} className="btn-text">
+          record.homework && isAuthorized ? (
+            <Link href={`/notify/bulk?lesson=${record.id}`} className="btn-text">
               Ödevi bildir
             </Link>
           ) : undefined
         }
       />
-      {!yetkili ? (
+      {!isAuthorized ? (
         <div className="mb-3">
           <Notice tone="warning">Bu kaydı yalnızca dersi giren öğretmen veya yönetici, aktif dönemde düzenleyebilir.</Notice>
         </div>
       ) : null}
-      <LessonForm lesson={kayit} classrooms={siniflar()} subjects={dersler()} today={bugun()} previousTopic={gecen} readOnly={!yetkili} />
-      {yetkili ? (
+      <LessonForm lesson={record} classrooms={listClassrooms()} subjects={listSubjects()} today={getToday()} previousTopic={previousLessons} readOnly={!isAuthorized} />
+      {isAuthorized ? (
         <div className="mt-6">
-          <ConfirmButton action={dersSil.bind(null, kayit.id)} question="Bu ders kaydı silinsin mi?">
+          <ConfirmButton action={deleteLessonLog.bind(null, record.id)} question="Bu ders kaydı silinsin mi?">
             Kaydı sil
           </ConfirmButton>
         </div>

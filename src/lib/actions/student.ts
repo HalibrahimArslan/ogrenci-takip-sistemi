@@ -2,98 +2,98 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { bir, calistir, islem } from '../db';
-import { yoneticiGerekli } from '../session';
-import { aktifSinifMi } from '../queries';
+import { queryOne, execute, withTransaction } from '../db';
+import { requireAdmin } from '../session';
+import { isClassroomActive } from '../queries';
 import { parseWithZod } from '@conform-to/zod/v4';
 import type { SubmissionResult } from '@conform-to/react';
-import { ogrenciSemasi, veliSemasi } from '../schemas';
+import { studentSchema, guardianSchema } from '../schemas';
 
-export async function ogrenciKaydet(id: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
-  await yoneticiGerekli();
-  const sonuc = parseWithZod(f, { schema: ogrenciSemasi });
-  if (sonuc.status !== 'success') return sonuc.reply();
-  const v = sonuc.value;
+export async function saveStudent(id: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
+  await requireAdmin();
+  const result = parseWithZod(f, { schema: studentSchema });
+  if (result.status !== 'success') return result.reply();
+  const v = result.value;
   const fieldErrors: Record<string, string[]> = {};
-  if (bir('SELECT id FROM ogrenciler WHERE tc = ? AND id != ?', v.tc, id ?? 0)) fieldErrors.tc = ['Bu TC ile kayıtlı bir öğrenci var.'];
-  if (!aktifSinifMi(v.sinif_id)) fieldErrors.sinif_id = ['Sınıf seçin.'];
-  if (Object.keys(fieldErrors).length) return sonuc.reply({ fieldErrors });
+  if (queryOne('SELECT id FROM students WHERE national_id = ? AND id != ?', v.nationalId, id ?? 0)) fieldErrors.nationalId = ['Bu TC ile kayıtlı bir öğrenci var.'];
+  if (!isClassroomActive(v.classroomId)) fieldErrors.classroomId = ['Sınıf seçin.'];
+  if (Object.keys(fieldErrors).length) return result.reply({ fieldErrors });
 
-  const degerler = [v.sinif_id, v.okul_no, v.ad, v.soyad, v.tc, v.okul, v.adres, v.anne_baba_durumu] as const;
+  const values = [v.classroomId, v.studentNumber, v.firstName, v.lastName, v.nationalId, v.school, v.address, v.parentStatus] as const;
   if (id) {
-    const eski = bir<{ sinif_id: number }>('SELECT sinif_id FROM ogrenciler WHERE id = ?', id);
-    islem(() => {
-      calistir(
-        'UPDATE ogrenciler SET sinif_id = ?, okul_no = ?, ad = ?, soyad = ?, tc = ?, okul = ?, adres = ?, anne_baba_durumu = ? WHERE id = ?',
-        ...degerler, id,
+    const currentStudent = queryOne<{ classroomId: number }>('SELECT class_id FROM students WHERE id = ?', id);
+    withTransaction(() => {
+      execute(
+        'UPDATE students SET class_id = ?, student_number = ?, first_name = ?, last_name = ?, national_id = ?, school = ?, address = ?, parent_status = ? WHERE id = ?',
+        ...values, id,
       );
       // Sınıf değiştiyse sınıf kaydı geçmişi güncellenir.
-      if (eski && eski.sinif_id !== v.sinif_id) {
-        calistir("UPDATE sinif_kayitlari SET bitis = date('now','localtime'), ayrilma_nedeni = 'sinif_degisti' WHERE ogrenci_id = ? AND sinif_id = ?", id, eski.sinif_id);
-        calistir('INSERT OR REPLACE INTO sinif_kayitlari (ogrenci_id, sinif_id) VALUES (?, ?)', id, v.sinif_id);
+      if (currentStudent && currentStudent.classroomId !== v.classroomId) {
+        execute("UPDATE enrollments SET end_date = date('now','localtime'), leave_reason = 'class_changed' WHERE student_id = ? AND class_id = ?", id, currentStudent.classroomId);
+        execute('INSERT OR REPLACE INTO enrollments (student_id, class_id) VALUES (?, ?)', id, v.classroomId);
       }
     });
     revalidatePath('/', 'layout');
     redirect(`/students/${id}`);
   }
-  const r = islem(() => {
-    const yeni = calistir(
-      'INSERT INTO ogrenciler (sinif_id, okul_no, ad, soyad, tc, okul, adres, anne_baba_durumu) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      ...degerler,
+  const r = withTransaction(() => {
+    const newStudent = execute(
+      'INSERT INTO students (class_id, student_number, first_name, last_name, national_id, school, address, parent_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      ...values,
     );
-    calistir('INSERT INTO sinif_kayitlari (ogrenci_id, sinif_id) VALUES (?, ?)', yeni.id, v.sinif_id);
-    return yeni;
+    execute('INSERT INTO enrollments (student_id, class_id) VALUES (?, ?)', newStudent.id, v.classroomId);
+    return newStudent;
   });
   revalidatePath('/', 'layout');
   // Yeni öğrenciden sonra veli eklemeye geçilir.
-  redirect(`/students/${r.id}/guardian?yeni=1`);
+  redirect(`/students/${r.id}/guardian?new=1`);
 }
 
-export async function ogrenciAktiflik(id: number) {
-  await yoneticiGerekli();
-  calistir('UPDATE ogrenciler SET aktif = 1 - aktif WHERE id = ?', id);
+export async function setStudentActive(id: number) {
+  await requireAdmin();
+  execute('UPDATE students SET is_active = 1 - is_active WHERE id = ?', id);
   revalidatePath('/', 'layout');
 }
 
-export async function veliKaydet(ogrenciId: number, veliId: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
-  await yoneticiGerekli();
-  const sonuc = parseWithZod(f, { schema: veliSemasi });
-  if (sonuc.status !== 'success') return sonuc.reply();
-  const v = sonuc.value;
+export async function saveGuardian(studentId: number, guardianId: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
+  await requireAdmin();
+  const result = parseWithZod(f, { schema: guardianSchema });
+  if (result.status !== 'success') return result.reply();
+  const v = result.value;
 
-  const mevcut = bir<{ id: number; ad: string; soyad: string }>('SELECT id, ad, soyad FROM veliler WHERE telefon = ?', v.telefon);
-  if (mevcut && mevcut.id !== veliId) {
+  const existingGuardian = queryOne<{ id: number; firstName: string; lastName: string }>('SELECT id, first_name, last_name FROM guardians WHERE phone = ?', v.phone);
+  if (existingGuardian && existingGuardian.id !== guardianId) {
     // Aynı numara başka veliye kayıtlı: onay alınırsa o veli öğrenciye bağlanır (kardeşler).
-    if (v.bagla !== '1') {
-      return sonuc.reply({ formErrors: [`Bu numara ${mevcut.ad} ${mevcut.soyad} adına kayıtlı. Kaydet'e tekrar basarsanız bu veli öğrenciye bağlanır.`] });
+    if (v.linkGuardian !== '1') {
+      return result.reply({ formErrors: [`Bu numara ${existingGuardian.firstName} ${existingGuardian.lastName} adına kayıtlı. Kaydet'e tekrar basarsanız bu veli öğrenciye bağlanır.`] });
     }
-    islem(() => {
-      if (veliId) calistir('DELETE FROM ogrenci_veli WHERE ogrenci_id = ? AND veli_id = ?', ogrenciId, veliId);
-      calistir('INSERT OR REPLACE INTO ogrenci_veli (ogrenci_id, veli_id, yakinlik) VALUES (?, ?, ?)', ogrenciId, mevcut.id, v.yakinlik);
+    withTransaction(() => {
+      if (guardianId) execute('DELETE FROM student_guardians WHERE student_id = ? AND guardian_id = ?', studentId, guardianId);
+      execute('INSERT OR REPLACE INTO student_guardians (student_id, guardian_id, relationship) VALUES (?, ?, ?)', studentId, existingGuardian.id, v.relationship);
     });
   } else {
-    const sms = v.sms ?? false;
-    islem(() => {
-      if (veliId) {
-        calistir('UPDATE veliler SET ad = ?, soyad = ?, telefon = ?, sms_alsin = ? WHERE id = ?', v.ad, v.soyad, v.telefon, sms ? 1 : 0, veliId);
-        calistir('UPDATE ogrenci_veli SET yakinlik = ? WHERE ogrenci_id = ? AND veli_id = ?', v.yakinlik, ogrenciId, veliId);
+    const receivesSms = v.sms ?? false;
+    withTransaction(() => {
+      if (guardianId) {
+        execute('UPDATE guardians SET first_name = ?, last_name = ?, phone = ?, receives_sms = ? WHERE id = ?', v.firstName, v.lastName, v.phone, receivesSms ? 1 : 0, guardianId);
+        execute('UPDATE student_guardians SET relationship = ? WHERE student_id = ? AND guardian_id = ?', v.relationship, studentId, guardianId);
       } else {
-        const r = calistir('INSERT INTO veliler (ad, soyad, telefon, sms_alsin) VALUES (?, ?, ?, ?)', v.ad, v.soyad, v.telefon, sms ? 1 : 0);
-        calistir('INSERT INTO ogrenci_veli (ogrenci_id, veli_id, yakinlik) VALUES (?, ?, ?)', ogrenciId, r.id, v.yakinlik);
+        const r = execute('INSERT INTO guardians (first_name, last_name, phone, receives_sms) VALUES (?, ?, ?, ?)', v.firstName, v.lastName, v.phone, receivesSms ? 1 : 0);
+        execute('INSERT INTO student_guardians (student_id, guardian_id, relationship) VALUES (?, ?, ?)', studentId, r.id, v.relationship);
       }
     });
   }
   revalidatePath('/', 'layout');
-  redirect(`/students/${ogrenciId}`);
+  redirect(`/students/${studentId}`);
 }
 
-export async function veliKaldir(ogrenciId: number, veliId: number) {
-  await yoneticiGerekli();
-  islem(() => {
-    calistir('DELETE FROM ogrenci_veli WHERE ogrenci_id = ? AND veli_id = ?', ogrenciId, veliId);
+export async function removeGuardian(studentId: number, guardianId: number) {
+  await requireAdmin();
+  withTransaction(() => {
+    execute('DELETE FROM student_guardians WHERE student_id = ? AND guardian_id = ?', studentId, guardianId);
     // Başka öğrenciye bağlı değilse veli kaydı da silinir.
-    calistir('DELETE FROM veliler WHERE id = ? AND NOT EXISTS (SELECT 1 FROM ogrenci_veli WHERE veli_id = ?)', veliId, veliId);
+    execute('DELETE FROM guardians WHERE id = ? AND NOT EXISTS (SELECT 1 FROM student_guardians WHERE guardian_id = ?)', guardianId, guardianId);
   });
   revalidatePath('/', 'layout');
-  redirect(`/students/${ogrenciId}`);
+  redirect(`/students/${studentId}`);
 }

@@ -7,26 +7,26 @@ import { DatabaseSync } from 'node:sqlite';
  * Tek SQLite dosyası (Node'un yerleşik node:sqlite modülü; ek paket gerekmez).
  * Yol DB_PATH ile değiştirilebilir; varsayılan ./data/ogrenci-takip.db
  */
-const DOSYA = process.env.DB_PATH ?? path.join(process.cwd(), 'data', 'ogrenci-takip.db');
+const DATABASE_PATH = process.env.DB_PATH ?? path.join(process.cwd(), 'data', 'ogrenci-takip.db');
 
 type Global = typeof globalThis & { __db?: DatabaseSync };
 
-function ac(): DatabaseSync {
-  mkdirSync(path.dirname(DOSYA), { recursive: true });
-  const db = new DatabaseSync(DOSYA);
+function createDatabase(): DatabaseSync {
+  mkdirSync(path.dirname(DATABASE_PATH), { recursive: true });
+  const db = new DatabaseSync(DATABASE_PATH);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
-  gocUygula(db);
+  applyMigrations(db);
   return db;
 }
 
 /** Bağlantı ilk kullanımda açılır (derleme sırasında değil). Geliştirmede yeniden yüklemede tekrar açılmaz. */
-function vt(): DatabaseSync {
+function getDatabase(): DatabaseSync {
   const g = globalThis as Global;
-  return (g.__db ??= ac());
+  return (g.__db ??= createDatabase());
 }
 
 /** Şema sürümleri. Yeni değişiklik = listenin sonuna yeni bir adım. */
-const GOCLER: string[] = [
+const MIGRATIONS: string[] = [
   `
   CREATE TABLE kurum_ayarlari (
     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -175,20 +175,59 @@ const GOCLER: string[] = [
   ALTER TABLE duyurular ADD COLUMN donem_id INTEGER REFERENCES donemler(id);
   UPDATE duyurular SET donem_id = (SELECT id FROM donemler WHERE durum = 'aktif');
   `,
+  `
+  CREATE TABLE institution_settings (id INTEGER PRIMARY KEY CHECK (id = 1), institution_name TEXT NOT NULL);
+  CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, first_name TEXT NOT NULL, last_name TEXT NOT NULL, username TEXT NOT NULL UNIQUE, phone TEXT, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('admin','teacher')), is_active INTEGER NOT NULL DEFAULT 1);
+  CREATE TABLE sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at TEXT NOT NULL);
+  CREATE TABLE periods (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, start_date TEXT NOT NULL, end_date TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('active','archived')), created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')));
+  CREATE UNIQUE INDEX ix_one_active_period ON periods(status) WHERE status = 'active';
+  CREATE TABLE classes (id INTEGER PRIMARY KEY AUTOINCREMENT, period_id INTEGER NOT NULL REFERENCES periods(id), name TEXT NOT NULL, homeroom_teacher_id INTEGER REFERENCES users(id) ON DELETE SET NULL, copied_from_id INTEGER, UNIQUE (period_id, name));
+  CREATE INDEX ix_classes_period ON classes(period_id);
+  CREATE TABLE students (id INTEGER PRIMARY KEY AUTOINCREMENT, class_id INTEGER NOT NULL REFERENCES classes(id), student_number TEXT NOT NULL, first_name TEXT NOT NULL, last_name TEXT NOT NULL, national_id TEXT NOT NULL UNIQUE, school TEXT NOT NULL, address TEXT NOT NULL, parent_status TEXT NOT NULL, is_active INTEGER NOT NULL DEFAULT 1);
+  CREATE INDEX ix_students_class ON students(class_id);
+  CREATE TABLE guardians (id INTEGER PRIMARY KEY AUTOINCREMENT, first_name TEXT NOT NULL, last_name TEXT NOT NULL, phone TEXT NOT NULL UNIQUE, receives_sms INTEGER NOT NULL DEFAULT 1);
+  CREATE TABLE student_guardians (student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE, guardian_id INTEGER NOT NULL REFERENCES guardians(id) ON DELETE CASCADE, relationship TEXT NOT NULL, PRIMARY KEY (student_id, guardian_id));
+  CREATE TABLE subjects (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE);
+  CREATE TABLE lesson_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, class_id INTEGER NOT NULL REFERENCES classes(id), subject_id INTEGER NOT NULL REFERENCES subjects(id), teacher_id INTEGER NOT NULL REFERENCES users(id), date TEXT NOT NULL, lesson_number INTEGER NOT NULL, topic TEXT NOT NULL, notes TEXT, homework TEXT, UNIQUE (class_id, date, lesson_number));
+  CREATE TABLE attendance_records (id INTEGER PRIMARY KEY AUTOINCREMENT, student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE, date TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN ('present','absent','late','excused')), recorded_by INTEGER REFERENCES users(id), recorded_at TEXT NOT NULL DEFAULT (datetime('now','localtime')), UNIQUE (student_id, date));
+  CREATE INDEX ix_attendance_date ON attendance_records(date);
+  CREATE TABLE announcements (id INTEGER PRIMARY KEY AUTOINCREMENT, author_id INTEGER REFERENCES users(id), title TEXT NOT NULL, body TEXT NOT NULL, is_institution_wide INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')), period_id INTEGER REFERENCES periods(id));
+  CREATE TABLE announcement_classes (announcement_id INTEGER NOT NULL REFERENCES announcements(id) ON DELETE CASCADE, class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE, PRIMARY KEY (announcement_id, class_id));
+  CREATE TABLE notifications (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id INTEGER REFERENCES users(id), guardian_id INTEGER REFERENCES guardians(id) ON DELETE SET NULL, student_id INTEGER REFERENCES students(id) ON DELETE SET NULL, announcement_id INTEGER REFERENCES announcements(id) ON DELETE SET NULL, phone TEXT NOT NULL, message TEXT NOT NULL, type TEXT NOT NULL CHECK (type IN ('absence','announcement','homework')), channel TEXT NOT NULL CHECK (channel IN ('whatsapp','sms')), related_date TEXT, result TEXT NOT NULL, error TEXT, sent_at TEXT NOT NULL DEFAULT (datetime('now','localtime')));
+  CREATE TABLE enrollments (student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE, class_id INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE, start_date TEXT NOT NULL DEFAULT (date('now','localtime')), end_date TEXT, leave_reason TEXT CHECK (leave_reason IN ('transferred','left','class_changed')), PRIMARY KEY (student_id, class_id));
+
+  INSERT INTO institution_settings SELECT id, kurum_adi FROM kurum_ayarlari;
+  INSERT INTO users SELECT id, ad, soyad, kullanici_adi, telefon, sifre_hash, CASE rol WHEN 'yonetici' THEN 'admin' WHEN 'ogretmen' THEN 'teacher' ELSE rol END, aktif FROM kullanicilar;
+  INSERT INTO sessions SELECT token, kullanici_id, bitis FROM oturumlar;
+  INSERT INTO periods SELECT id, ad, baslangic, bitis, CASE durum WHEN 'aktif' THEN 'active' WHEN 'arsiv' THEN 'archived' ELSE durum END, olusturma FROM donemler;
+  INSERT INTO classes SELECT id, donem_id, ad, sinif_ogretmeni_id, kopya_kaynagi_id FROM siniflar;
+  INSERT INTO students SELECT id, sinif_id, okul_no, ad, soyad, tc, okul, adres, CASE anne_baba_durumu WHEN 'Birlikte' THEN 'together' WHEN 'Ayrı / Boşanmış' THEN 'separated' WHEN 'Anne vefat' THEN 'mother_deceased' WHEN 'Baba vefat' THEN 'father_deceased' WHEN 'İkisi de vefat' THEN 'both_deceased' ELSE anne_baba_durumu END, aktif FROM ogrenciler;
+  INSERT INTO guardians SELECT id, ad, soyad, telefon, sms_alsin FROM veliler;
+  INSERT INTO student_guardians SELECT ogrenci_id, veli_id, CASE yakinlik WHEN 'Anne' THEN 'mother' WHEN 'Baba' THEN 'father' WHEN 'Vasi' THEN 'legal_guardian' WHEN 'Diğer' THEN 'other' ELSE yakinlik END FROM ogrenci_veli;
+  INSERT INTO subjects SELECT id, ad FROM dersler;
+  INSERT INTO lesson_logs SELECT id, sinif_id, ders_id, ogretmen_id, tarih, ders_saati, konu, aciklama, odev FROM ders_kayitlari;
+  INSERT INTO attendance_records SELECT id, ogrenci_id, tarih, CASE durum WHEN 'G' THEN 'present' WHEN 'Y' THEN 'absent' WHEN 'GK' THEN 'late' WHEN 'I' THEN 'excused' ELSE durum END, alan_kullanici_id, kayit_zamani FROM yoklamalar;
+  INSERT INTO announcements SELECT id, yazar_id, baslik, icerik, tum_kurum, olusturma, donem_id FROM duyurular;
+  INSERT INTO announcement_classes SELECT duyuru_id, sinif_id FROM duyuru_siniflari;
+  INSERT INTO notifications SELECT id, gonderen_id, veli_id, ogrenci_id, duyuru_id, telefon, metin, CASE tur WHEN 'devamsizlik' THEN 'absence' WHEN 'duyuru' THEN 'announcement' WHEN 'odev' THEN 'homework' ELSE tur END, kanal, ilgili_tarih, CASE sonuc WHEN 'gonderildi' THEN 'sent' WHEN 'acildi' THEN 'opened' WHEN 'hata' THEN 'failed' WHEN 'bekliyor' THEN 'pending' WHEN 'basarisiz' THEN 'failed' ELSE sonuc END, hata, tarih FROM bildirimler;
+  INSERT INTO enrollments SELECT ogrenci_id, sinif_id, baslangic, bitis, CASE ayrilma_nedeni WHEN 'aktarildi' THEN 'transferred' WHEN 'ayrildi' THEN 'left' WHEN 'sinif_degisti' THEN 'class_changed' ELSE ayrilma_nedeni END FROM sinif_kayitlari;
+
+  DROP TABLE duyuru_siniflari; DROP TABLE bildirimler; DROP TABLE duyurular; DROP TABLE yoklamalar; DROP TABLE ders_kayitlari; DROP TABLE ogrenci_veli; DROP TABLE sinif_kayitlari; DROP TABLE ogrenciler; DROP TABLE veliler; DROP TABLE dersler; DROP TABLE siniflar; DROP TABLE donemler; DROP TABLE oturumlar; DROP TABLE kullanicilar; DROP TABLE kurum_ayarlari;
+  `,
 ];
 
-function gocUygula(d: DatabaseSync) {
-  const { user_version: surum } = d.prepare('PRAGMA user_version').get() as { user_version: number };
-  if (surum >= GOCLER.length) return;
+function applyMigrations(d: DatabaseSync) {
+  const { user_version: version } = d.prepare('PRAGMA user_version').get() as { user_version: number };
+  if (version >= MIGRATIONS.length) return;
   // Tablo yeniden kurulurken (DROP + RENAME) yabancı anahtar denetimi geçici olarak kapatılır.
   d.exec('PRAGMA foreign_keys = OFF');
   try {
-    for (let i = surum; i < GOCLER.length; i++) {
+    for (let i = version; i < MIGRATIONS.length; i++) {
       d.exec('BEGIN');
       try {
-        d.exec(GOCLER[i]);
-        const hata = d.prepare('PRAGMA foreign_key_check').all();
-        if (hata.length) throw new Error(`Geçiş ${i + 1} yabancı anahtar hatası bıraktı.`);
+        d.exec(MIGRATIONS[i]);
+        const fkErrors = d.prepare('PRAGMA foreign_key_check').all();
+        if (fkErrors.length) throw new Error(`Geçiş ${i + 1} yabancı anahtar hatası bıraktı.`);
         d.exec(`PRAGMA user_version = ${i + 1}`);
         d.exec('COMMIT');
       } catch (e) {
@@ -202,13 +241,13 @@ function gocUygula(d: DatabaseSync) {
 }
 
 /** Fonksiyonu tek bir işlem (transaction) içinde çalıştırır. */
-export function islem<T>(fn: () => T): T {
-  const db = vt();
+export function withTransaction<T>(fn: () => T): T {
+  const db = getDatabase();
   db.exec('BEGIN');
   try {
-    const sonuc = fn();
+    const result = fn();
     db.exec('COMMIT');
-    return sonuc;
+    return result;
   } catch (e) {
     db.exec('ROLLBACK');
     throw e;
@@ -217,17 +256,21 @@ export function islem<T>(fn: () => T): T {
 
 type Param = string | number | null;
 
-export function hepsi<T>(sql: string, ...p: Param[]): T[] {
+function camelize(row: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(row).map(([key, value]) => [key.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase()), value]));
+}
+
+export function queryAll<T>(sql: string, ...p: Param[]): T[] {
   // node:sqlite satırları prototipsiz nesnedir; istemci bileşenlerine geçebilmeleri için düz nesneye çevrilir.
-  return vt().prepare(sql).all(...p).map((r) => ({ ...r })) as T[];
+  return getDatabase().prepare(sql).all(...p).map((r) => camelize({ ...r })) as T[];
 }
 
-export function bir<T>(sql: string, ...p: Param[]): T | undefined {
-  const r = vt().prepare(sql).get(...p);
-  return (r ? { ...r } : undefined) as T | undefined;
+export function queryOne<T>(sql: string, ...p: Param[]): T | undefined {
+  const r = getDatabase().prepare(sql).get(...p);
+  return (r ? camelize({ ...r }) : undefined) as T | undefined;
 }
 
-export function calistir(sql: string, ...p: Param[]) {
-  const r = vt().prepare(sql).run(...p);
-  return { degisen: Number(r.changes), id: Number(r.lastInsertRowid) };
+export function execute(sql: string, ...p: Param[]) {
+  const r = getDatabase().prepare(sql).run(...p);
+  return { changes: Number(r.changes), id: Number(r.lastInsertRowid) };
 }

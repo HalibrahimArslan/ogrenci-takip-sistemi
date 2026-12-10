@@ -1,6 +1,6 @@
 import { Card, PageHeader, ListRow, Icon, type IconName } from '@/components/ui';
-import { yoneticiGerekli } from '@/lib/session';
-import { whatsappAcik } from '@/lib/whatsapp';
+import { requireAdmin } from '@/lib/session';
+import { isWhatsAppEnabled } from '@/lib/whatsapp';
 
 export const metadata = { title: 'Kurum' };
 
@@ -16,10 +16,10 @@ const MENU: { href: string; title: string; subtitle: string; icon: IconName }[] 
 ];
 
 export default async function InstitutionPage() {
-  await yoneticiGerekli();
+  await requireAdmin();
   return (
     <div>
-      <PageHeader title="Kurum yönetimi" subtitle={whatsappAcik() ? 'Veli bildirimleri: WhatsApp Business' : 'Veli bildirimleri: SMS bağlantısı (WhatsApp ayarlı değil)'} />
+      <PageHeader title="Kurum yönetimi" subtitle={isWhatsAppEnabled() ? 'Veli bildirimleri: WhatsApp Business' : 'Veli bildirimleri: SMS bağlantısı (WhatsApp ayarlı değil)'} />
       <Card className="grid gap-px overflow-hidden bg-divider md:grid-cols-2 [&>div]:border-b-0 [&>div]:bg-white">
         {MENU.map((m) => (
           <ListRow key={m.href} href={m.href} title={m.title} subtitle={m.subtitle} leading={<Icon name={m.icon} className="size-5 shrink-0 text-primary" />} />

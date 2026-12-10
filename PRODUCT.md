@@ -36,17 +36,17 @@ Dershanenin günlük yoklamasını, veli bilgilendirmesini, ders takibini ve duy
 
 ## Capabilities and Constraints
 
-- Ayrıntılar `docs/TASARIM.md` ve `docs/EKRANLAR.md` dosyalarındadır; bu dosya onların yerini almaz.
+- Ayrıntılar `docs/ARCHITECTURE.md` ve `docs/SCREENS.md` dosyalarındadır; bu dosya onların yerini almaz.
 - Next.js monolith (App Router, TypeScript, Tailwind v4), Server Actions ve sunucuda tek SQLite dosyası (`node:sqlite`). Responsive ve PWA; native mobil uygulama kaldırıldı ve yeniden eklenmeyecek.
 - **Kurum ≠ okul.** Kurum uygulamayı kullanan dershanedir; öğrencinin `okul` alanı gittiği okuldur.
 - KVKK: TC, adres ve aile durumu yalnızca yöneticiye ve maskeli gösterilir. Öğretmen yalnızca kendi sınıflarını görür.
 - Arşivdeki dönemler salt okunurdur; geçmiş dönem kayıtları silinmez.
-- Arayüz metinleri Türkçe ve sadedir; URL segmentleri ve kaynak dosya/klasör adları İngilizcedir. Veritabanı ve kod tanımlayıcıları Türkçe kalır.
+- Tüm kod, dosya, veritabanı ve URL adları İngilizce; yalnızca kullanıcıya görünen metin Türkçe.
 - **Açık kararlar:** dağıtım ve kurulum modeli (dershane başına ayrı sunucu mu, barındırılan hizmet mi), fiyatlandırma ve lisans henüz belirlenmedi.
 
 ## Brand Commitments
 
-- Ürün adı: **Öğrenci Takip**. Arayüzde dershanenin kendi adı (`kurum_ayarlari.kurum_adi`) öne çıkar.
+- Ürün adı: **Öğrenci Takip**. Arayüzde dershanenin kendi adı (`institution_settings.institution_name`) öne çıkar.
 - Ses: sade, kısa, resmi olmayan ama ciddi Türkçe; teknik terim kullanılmaz.
 
 ## Evidence on Hand

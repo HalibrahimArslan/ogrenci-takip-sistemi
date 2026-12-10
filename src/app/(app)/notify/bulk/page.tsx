@@ -1,44 +1,44 @@
 import { Notice, EmptyState, Card, PageHeader } from '@/components/ui';
-import { topluKaynak } from '@/lib/notificationData';
-import { kullaniciGerekli } from '@/lib/session';
-import { smsOzet } from '@/lib/sms';
-import { whatsappAcik } from '@/lib/whatsapp';
+import { getBulkNotificationSource } from '@/lib/notificationData';
+import { requireUser } from '@/lib/session';
+import { summarizeSms } from '@/lib/sms';
+import { isWhatsAppEnabled } from '@/lib/whatsapp';
 import { BulkNotifier } from './BulkNotifier';
 
 export const metadata = { title: 'Toplu bildirim' };
 
 export default async function BulkNotificationPage({ searchParams }: PageProps<'/notify/bulk'>) {
-  const k = await kullaniciGerekli();
+  const k = await requireUser();
   const sp = await searchParams;
-  const kaynak = { duyuruId: Number(sp.duyuru) || undefined, dersKaydiId: Number(sp.ders) || undefined };
-  const v = topluKaynak(kaynak, k);
-  const geri = kaynak.duyuruId ? '/announcements' : '/lessons';
+  const source = { announcementId: Number(sp.announcement) || undefined, lessonLogId: Number(sp.lesson) || undefined };
+  const v = getBulkNotificationSource(source, k);
+  const backHref = source.announcementId ? '/announcements' : '/lessons';
   if (!v) {
     return (
       <>
-        <PageHeader title="Toplu bildirim" backHref={geri} />
+        <PageHeader title="Toplu bildirim" backHref={backHref} />
         <Notice tone="warning">Kayıt bulunamadı veya yetkiniz yok.</Notice>
       </>
     );
   }
   return (
     <div>
-      <PageHeader title={v.baslik} subtitle={`${v.alicilar.length} veli`} backHref={geri} />
+      <PageHeader title={v.title} subtitle={`${v.recipients.length} veli`} backHref={backHref} />
       <Card className="mb-3 space-y-1 p-4">
         <div className="text-sm font-medium text-muted">Mesaj</div>
-        <p className="whitespace-pre-line">{v.metin}</p>
-        {!whatsappAcik() ? <p className="text-xs text-muted">{smsOzet(v.metin)}</p> : null}
+        <p className="whitespace-pre-line">{v.message}</p>
+        {!isWhatsAppEnabled() ? <p className="text-xs text-muted">{summarizeSms(v.message)}</p> : null}
       </Card>
-      {v.alicilar.length === 0 ? (
+      {v.recipients.length === 0 ? (
         <EmptyState message="Bildirim alacak kayıtlı veli bulunamadı." icon="users" />
       ) : (
         <BulkNotifier
-          source={kaynak}
-          whatsappEnabled={whatsappAcik()}
-          kind={v.tur}
-          message={v.metin}
-          announcementId={v.duyuruId ?? undefined}
-          recipients={v.alicilar.map((a) => ({ veliId: a.veli_id, ad: a.ad, telefon: a.telefon }))}
+          source={source}
+          whatsappEnabled={isWhatsAppEnabled()}
+          kind={v.type}
+          message={v.message}
+          announcementId={v.announcementId ?? undefined}
+          recipients={v.recipients.map((a) => ({ guardianId: a.guardianId, firstName: a.name, phone: a.phone }))}
         />
       )}
     </div>

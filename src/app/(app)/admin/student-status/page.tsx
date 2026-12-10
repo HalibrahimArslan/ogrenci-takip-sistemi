@@ -1,16 +1,16 @@
 import Link from 'next/link';
 import { Badge, Card, EmptyState, Icon, ListRow, PageHeader, type Tone } from '@/components/ui';
-import { yoneticiGerekli } from '@/lib/session';
-import { donemler, siniflar } from '@/lib/queries';
-import { kisaTarih } from '@/lib/date';
-import { durumListesi, filtreCoz, sorguMetni, type DurumSatiri, type Filtre, type Siralama } from './studentStatusData';
+import { requireAdmin } from '@/lib/session';
+import { listPeriods, listClassrooms } from '@/lib/queries';
+import { formatShortDate } from '@/lib/date';
+import { listStatusRows, parseFilters, buildQueryString, type StatusRow, type Filters, type SortOrder } from './studentStatusData';
 
 export const metadata = { title: 'Öğrenci durumu' };
 
-const yuzde = new Intl.NumberFormat('tr-TR', { style: 'percent', maximumFractionDigits: 1 });
+const percentFormat = new Intl.NumberFormat('tr-TR', { style: 'percent', maximumFractionDigits: 1 });
 
 function formatRate(rate: number | null): string {
-  return rate === null ? '—' : yuzde.format(rate / 100);
+  return rate === null ? '—' : percentFormat.format(rate / 100);
 }
 
 function rateTone(rate: number): Tone {
@@ -22,13 +22,13 @@ function RateBadge({ rate }: { rate: number | null }) {
 }
 
 /** Column header that sorts the table via the `sirala` query parameter. */
-function SortHeader({ label, sort, filter, className = '' }: { label: string; sort: Siralama; filter: Filtre; className?: string }) {
-  const isActive = filter.sirala === sort;
+function SortHeader({ label, sort, filter, className = '' }: { label: string; sort: SortOrder; filter: Filters; className?: string }) {
+  const isActive = filter.sort === sort;
   // Name and class sort A→Z; rate sorts lowest first; absences sort highest first.
-  const direction = sort === 'gelmedi' ? 'descending' : 'ascending';
+  const direction = sort === 'absences' ? 'descending' : 'ascending';
   return (
     <th scope="col" className={`px-3 py-3 ${className}`} aria-sort={isActive ? direction : undefined}>
-      <Link href={`/admin/student-status${sorguMetni(filter, { sirala: sort })}`} className={`inline-flex items-center gap-1 hover:text-primary ${isActive ? 'text-ink' : ''}`}>
+      <Link href={`/admin/student-status${buildQueryString(filter, { sort: sort })}`} className={`inline-flex items-center gap-1 hover:text-primary ${isActive ? 'text-ink' : ''}`}>
         {label}
         <span aria-hidden="true" className={isActive ? '' : 'opacity-0'}>
           {direction === 'ascending' ? '↑' : '↓'}
@@ -48,26 +48,26 @@ function StatCard({ label, value, tone }: { label: string; value: string | numbe
   );
 }
 
-function notificationBadge(r: DurumSatiri) {
-  if (r.bildirildi === null) return <span className="text-muted">—</span>;
-  return r.bildirildi ? <Badge tone="success">Bildirildi</Badge> : <Badge tone="warning">Bekliyor</Badge>;
+function notificationBadge(r: StatusRow) {
+  if (r.wasNotified === null) return <span className="text-muted">—</span>;
+  return r.wasNotified ? <Badge tone="success">Bildirildi</Badge> : <Badge tone="warning">Bekliyor</Badge>;
 }
 
 export default async function StudentStatusPage({ searchParams }: PageProps<'/admin/student-status'>) {
-  await yoneticiGerekli();
-  const filter = filtreCoz(await searchParams);
-  const periods = donemler();
-  const classrooms = siniflar(filter.donem.id);
-  const rows = durumListesi(filter);
+  await requireAdmin();
+  const filter = parseFilters(await searchParams);
+  const periods = listPeriods();
+  const classrooms = listClassrooms(filter.period.id);
+  const rows = listStatusRows(filter);
 
-  const rates = rows.map((r) => r.oran).filter((o): o is number => o !== null);
+  const rates = rows.map((r) => r.rate).filter((o): o is number => o !== null);
   const averageRate = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null;
-  const atRisk = rows.filter((r) => r.y >= 10).length;
-  const withoutGuardian = rows.filter((r) => !r.veli_sayisi).length;
-  const query = sorguMetni(filter);
-  const isFiltered = sorguMetni(filter, { sirala: 'ad' }) !== '';
-  const showInactive = filter.durum !== 'aktif';
-  const activeFilters = [filter.donem.durum !== 'aktif', filter.sinifId > 0, filter.durum !== 'aktif', filter.esik !== ''].filter(Boolean).length;
+  const atRisk = rows.filter((r) => r.absentCount >= 10).length;
+  const withoutGuardian = rows.filter((r) => !r.guardianCount).length;
+  const query = buildQueryString(filter);
+  const isFiltered = buildQueryString(filter, { sort: 'name' }) !== '';
+  const showInactive = filter.status !== 'active';
+  const activeFilters = [filter.period.status !== 'active', filter.classroomId > 0, filter.status !== 'active', filter.threshold !== ''].filter(Boolean).length;
 
   return (
     <>
@@ -76,8 +76,8 @@ export default async function StudentStatusPage({ searchParams }: PageProps<'/ad
         backHref="/admin"
         subtitle={
           <>
-            {filter.donem.ad} · {kisaTarih(filter.donem.baslangic)} – {kisaTarih(filter.donem.bitis)}
-            {filter.donem.durum === 'arsiv' ? ' · Arşiv' : ''}
+            {filter.period.name} · {formatShortDate(filter.period.startDate)} – {formatShortDate(filter.period.endDate)}
+            {filter.period.status === 'archived' ? ' · Arşiv' : ''}
           </>
         }
         trailing={
@@ -124,32 +124,32 @@ export default async function StudentStatusPage({ searchParams }: PageProps<'/ad
         </label>
 
         <div id="filtre-alanlari" className="hidden grid-cols-1 gap-2 peer-checked:grid sm:grid-cols-2 md:grid md:grid-cols-4 lg:contents">
-          <select name="donem" defaultValue={filter.donem.id} className="field" aria-label="Dönem">
+          <select name="period" defaultValue={filter.period.id} className="field" aria-label="Dönem">
             {periods.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.ad}
-                {d.durum === 'aktif' ? ' (aktif)' : ''}
+                {d.name}
+                {d.status === 'active' ? ' (aktif)' : ''}
               </option>
             ))}
           </select>
-          <select name="sinif" defaultValue={filter.sinifId || ''} className="field" aria-label="Sınıf">
+          <select name="class" defaultValue={filter.classroomId || ''} className="field" aria-label="Sınıf">
             <option value="">Tüm sınıflar</option>
             {classrooms.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.ad}
+                {s.name}
               </option>
             ))}
           </select>
-          <select name="durum" defaultValue={filter.durum} className="field" aria-label="Öğrenci durumu">
-            <option value="aktif">Aktif öğrenciler</option>
-            <option value="pasif">Pasif öğrenciler</option>
-            <option value="hepsi">Tümü</option>
+          <select name="status" defaultValue={filter.status} className="field" aria-label="Öğrenci durumu">
+            <option value="active">Aktif öğrenciler</option>
+            <option value="inactive">Pasif öğrenciler</option>
+            <option value="all">Tümü</option>
           </select>
-          <select name="esik" defaultValue={filter.esik} className="field" aria-label="Devamsızlık">
+          <select name="threshold" defaultValue={filter.threshold} className="field" aria-label="Devamsızlık">
             <option value="">Tüm devam durumları</option>
             <option value="5">5+ gün gelmedi</option>
             <option value="10">10+ gün gelmedi</option>
-            <option value="oran90">Devam %90’ın altında</option>
+            <option value="under_90">Devam %90’ın altında</option>
           </select>
           {isFiltered ? (
             <Link href="/admin/student-status" className="btn-text justify-self-start sm:hidden">
@@ -157,7 +157,7 @@ export default async function StudentStatusPage({ searchParams }: PageProps<'/ad
             </Link>
           ) : null}
         </div>
-        {filter.sirala !== 'ad' ? <input type="hidden" name="sirala" value={filter.sirala} /> : null}
+        {filter.sort !== 'name' ? <input type="hidden" name="sirala" value={filter.sort} /> : null}
       </form>
 
       <section aria-label="Özet" className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
@@ -180,22 +180,22 @@ export default async function StudentStatusPage({ searchParams }: PageProps<'/ad
           {/* Desktop: sortable table; phones and tablets get the card list below. */}
           <Card className="hidden overflow-x-auto lg:block">
             <table className="w-full text-left text-sm">
-              <caption className="sr-only">Öğrenci devam durumu, {filter.donem.ad}</caption>
+              <caption className="sr-only">Öğrenci devam durumu, {filter.period.name}</caption>
               <thead className="border-b border-divider bg-surface-muted text-xs font-semibold text-muted">
                 <tr>
-                  <SortHeader label="Öğrenci" sort="ad" filter={filter} className="pl-4" />
-                  <SortHeader label="Sınıf" sort="sinif" filter={filter} />
+                  <SortHeader label="Öğrenci" sort="name" filter={filter} className="pl-4" />
+                  <SortHeader label="Sınıf" sort="class" filter={filter} />
                   <th scope="col" className="px-2 py-3 text-right">
                     <abbr title="Geldi" className="no-underline">G</abbr>
                   </th>
-                  <SortHeader label="Y" sort="gelmedi" filter={filter} className="text-right [&>a]:flex-row-reverse" />
+                  <SortHeader label="Y" sort="absences" filter={filter} className="text-right [&>a]:flex-row-reverse" />
                   <th scope="col" className="px-2 py-3 text-right">
                     <abbr title="Geç kaldı" className="no-underline">GK</abbr>
                   </th>
                   <th scope="col" className="px-2 py-3 text-right">
                     <abbr title="İzinli" className="no-underline">İ</abbr>
                   </th>
-                  <SortHeader label="Devam" sort="oran" filter={filter} />
+                  <SortHeader label="Devam" sort="rate" filter={filter} />
                   <th scope="col" className="px-3 py-3">Son devamsızlık</th>
                   <th scope="col" className="px-3 py-3">Bildirim</th>
                   <th scope="col" className="px-3 py-3 pr-4 text-right">Veli</th>
@@ -206,26 +206,26 @@ export default async function StudentStatusPage({ searchParams }: PageProps<'/ad
                   <tr key={r.id} className="relative hover:bg-surface-muted">
                     <td className="py-3 pr-3 pl-4 font-medium whitespace-nowrap">
                       <Link href={`/students/${r.id}`} className="after:absolute after:inset-0">
-                        {r.ad} {r.soyad}
+                        {r.firstName} {r.lastName}
                       </Link>
-                      <span className="ml-2 text-xs font-normal text-muted tabular-nums">No {r.okul_no}</span>
-                      {showInactive && !r.aktif ? (
+                      <span className="ml-2 text-xs font-normal text-muted tabular-nums">No {r.studentNumber}</span>
+                      {showInactive && !r.isActive ? (
                         <span className="ml-2">
                           <Badge tone="danger">Pasif</Badge>
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-3 py-3">{r.sinif_adi}</td>
-                    <td className="px-2 py-3 text-right tabular-nums">{r.g}</td>
-                    <td className={`px-2 py-3 text-right tabular-nums ${r.y ? 'font-semibold text-absent' : ''}`}>{r.y}</td>
-                    <td className="px-2 py-3 text-right tabular-nums">{r.gk}</td>
-                    <td className="px-2 py-3 text-right tabular-nums">{r.i}</td>
+                    <td className="px-3 py-3">{r.classroomName}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{r.presentCount}</td>
+                    <td className={`px-2 py-3 text-right tabular-nums ${r.absentCount ? 'font-semibold text-absent' : ''}`}>{r.absentCount}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{r.lateCount}</td>
+                    <td className="px-2 py-3 text-right tabular-nums">{r.excusedCount}</td>
                     <td className="px-3 py-3 tabular-nums">
-                      <RateBadge rate={r.oran} />
+                      <RateBadge rate={r.rate} />
                     </td>
-                    <td className="px-3 py-3 tabular-nums">{r.son_devamsizlik ? kisaTarih(r.son_devamsizlik) : <span className="text-muted">—</span>}</td>
+                    <td className="px-3 py-3 tabular-nums">{r.lastAbsence ? formatShortDate(r.lastAbsence) : <span className="text-muted">—</span>}</td>
                     <td className="px-3 py-3">{notificationBadge(r)}</td>
-                    <td className="px-3 py-3 pr-4 text-right tabular-nums">{r.veli_sayisi ? r.veli_sayisi : <Badge tone="warning">Yok</Badge>}</td>
+                    <td className="px-3 py-3 pr-4 text-right tabular-nums">{r.guardianCount ? r.guardianCount : <Badge tone="warning">Yok</Badge>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -236,16 +236,16 @@ export default async function StudentStatusPage({ searchParams }: PageProps<'/ad
               <ListRow
                 key={r.id}
                 href={`/students/${r.id}`}
-                title={`${r.ad} ${r.soyad}`}
+                title={`${r.firstName} ${r.lastName}`}
                 subtitle={[
-                  r.sinif_adi,
-                  r.y ? `${r.y} gün gelmedi` : null,
-                  !r.veli_sayisi ? 'Velisi yok' : null,
-                  showInactive && !r.aktif ? 'Pasif' : null,
+                  r.classroomName,
+                  r.absentCount ? `${r.absentCount} gün gelmedi` : null,
+                  !r.guardianCount ? 'Velisi yok' : null,
+                  showInactive && !r.isActive ? 'Pasif' : null,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
-                trailing={<RateBadge rate={r.oran} />}
+                trailing={<RateBadge rate={r.rate} />}
               />
             ))}
           </Card>

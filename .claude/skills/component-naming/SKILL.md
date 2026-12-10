@@ -5,7 +5,7 @@ description: Naming rules for React components, their files and props in this Ne
 
 # Component naming
 
-This project mixes two languages on purpose. **Code that describes UI building blocks is English. What the user sees is Turkish.** Apply the rules below whenever you add or touch a component.
+**All code, file, database, and URL names are English. Only user-facing text is Turkish.** Apply the rules below whenever you add or touch a component.
 
 ## What is English, what stays Turkish
 
@@ -18,9 +18,9 @@ This project mixes two languages on purpose. **Code that describes UI building b
 | Design tokens and Tailwind utilities (`src/app/globals.css`) | English | `text-absent`, `bg-present-soft`, `card`, `field`, `chip` |
 | Visible text, `aria-label`, page `metadata.title` | Turkish | `"Yoklamayı kaydet"`, `aria-label="Geri"` |
 | Route segments (URL paths), source file and folder names | English, lowercase for URL segments | `app/(app)/students/[id]/guardian` → `/students/12/guardian` |
-| Database tables/columns, server actions and `src/lib` data layer | Turkish (existing domain code) | `ogrenciler.okul_no`, `yoklamaKaydet()` |
+| Database tables/columns, server actions and `src/lib` data layer | English | `students.student_number`, `saveAttendance()` |
 
-Keep URL segments and source file/folder names in English. Keep database names and code identifiers (functions, variables, and types) in Turkish. When a component calls a Turkish server action or reads a Turkish row type, map at the boundary instead of leaking Turkish names into props (see `SmsButton`, which takes `recipients: { guardianId, phone }[]` and maps them to the action's `{ veliId, telefon }`).
+Keep names in the code, database, forms, and URLs in English. Keep user-facing labels and messages in Turkish.
 
 ## Domain glossary
 
@@ -32,12 +32,12 @@ Use these English terms consistently; never mix synonyms.
 | Okul | School | The school the **student** attends. Never use for the institution. |
 | Öğrenci | Student | |
 | Veli | Guardian | Not "Parent": a guardian may be a relative. |
-| Öğretmen / Yönetici | Teacher / Admin | Role values stay `ogretmen` / `yonetici` in data. |
+| Öğretmen / Yönetici | Teacher / Admin | Stored role values are `teacher` / `admin`. |
 | Sınıf | Classroom | `Class` is a reserved word; avoid it. |
 | Ders (tanım) | Subject | Matematik, Türkçe… |
 | Ders kaydı | Lesson | One taught lesson: date, hour, topic, homework. |
 | Ödev | Homework | |
-| Yoklama | Attendance | Statuses: present (G), absent (Y), late (GK), excused (İ). |
+| Yoklama | Attendance | Stored statuses: `present`, `absent`, `late`, `excused`; show Turkish labels through `src/lib/labels.ts`. |
 | Duyuru | Announcement | |
 | Bildirim | Notification | Channels: `whatsapp`, `sms`. |
 
@@ -74,6 +74,6 @@ Use these English terms consistently; never mix synonyms.
 ## Checklist before finishing
 
 1. Every new/renamed component: PascalCase English, file name matches, default exports named.
-2. No Turkish identifiers in component signatures; Turkish only in visible strings and the data layer.
+2. All code identifiers are English; Turkish is used only for visible strings and comments.
 3. Terms match the glossary (Institution ≠ School, Guardian, Classroom, Lesson vs Subject).
 4. `npx tsc --noEmit` and `npx eslint src` pass.

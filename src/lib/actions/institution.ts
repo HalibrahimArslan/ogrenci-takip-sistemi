@@ -2,104 +2,104 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { bir, calistir } from '../db';
-import { sifreHash, yoneticiGerekli } from '../session';
-import { aktifDonem, aktifSinifMi } from '../queries';
+import { queryOne, execute } from '../db';
+import { hashPassword, requireAdmin } from '../session';
+import { getActivePeriod, isClassroomActive } from '../queries';
 import { parseWithZod } from '@conform-to/zod/v4';
 import type { SubmissionResult } from '@conform-to/react';
-import type { Rol } from '../types';
-import { dersTanimSemasi, sinifSemasi } from '../schemas';
-import { kullaniciSemasi, kurumAdiSemasi } from '../schemas';
+import type { UserRole } from '../types';
+import { subjectSchema, classroomSchema } from '../schemas';
+import { userSchema, institutionNameSchema } from '../schemas';
 
-export async function sinifKaydet(id: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
-  await yoneticiGerekli();
-  const sonuc = parseWithZod(f, { schema: sinifSemasi });
-  if (sonuc.status !== 'success') return sonuc.reply();
-  const ad = sonuc.value.ad.toLocaleUpperCase('tr');
-  const ogretmen = sonuc.value.ogretmen ?? null;
-  if (id && !aktifSinifMi(id)) return sonuc.reply({ formErrors: ['Arşivdeki dönemin sınıfları değiştirilemez.'] });
-  const donem = aktifDonem();
-  if (bir('SELECT id FROM siniflar WHERE donem_id = ? AND ad = ? AND id != ?', donem.id, ad, id ?? 0)) {
-    return sonuc.reply({ fieldErrors: { ad: ['Bu dönemde bu adla bir sınıf var.'] } });
+export async function saveClassroom(id: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
+  await requireAdmin();
+  const result = parseWithZod(f, { schema: classroomSchema });
+  if (result.status !== 'success') return result.reply();
+  const name = result.value.name.toLocaleUpperCase('tr');
+  const teacher = result.value.teacherId ?? null;
+  if (id && !isClassroomActive(id)) return result.reply({ formErrors: ['Arşivdeki dönemin sınıfları değiştirilemez.'] });
+  const period = getActivePeriod();
+  if (queryOne('SELECT id FROM classes WHERE period_id = ? AND name = ? AND id != ?', period.id, name, id ?? 0)) {
+    return result.reply({ fieldErrors: { name: ['Bu dönemde bu adla bir sınıf var.'] } });
   }
-  if (id) calistir('UPDATE siniflar SET ad = ?, sinif_ogretmeni_id = ? WHERE id = ?', ad, ogretmen, id);
-  else calistir('INSERT INTO siniflar (donem_id, ad, sinif_ogretmeni_id) VALUES (?, ?, ?)', donem.id, ad, ogretmen);
+  if (id) execute('UPDATE classes SET name = ?, homeroom_teacher_id = ? WHERE id = ?', name, teacher, id);
+  else execute('INSERT INTO classes (period_id, name, homeroom_teacher_id) VALUES (?, ?, ?)', period.id, name, teacher);
   revalidatePath('/', 'layout');
   redirect('/admin/classes');
 }
 
-export async function sinifSil(id: number) {
-  await yoneticiGerekli();
-  if (!aktifSinifMi(id)) redirect('/admin/classes');
-  const n = bir<{ n: number }>('SELECT COUNT(*) AS n FROM sinif_kayitlari WHERE sinif_id = ?', id)?.n ?? 0;
-  const d = bir<{ n: number }>('SELECT COUNT(*) AS n FROM ders_kayitlari WHERE sinif_id = ?', id)?.n ?? 0;
-  if (n || d) redirect(`/admin/classes?duzenle=${id}&hata=${n ? 'ogrenci' : 'ders'}`);
-  calistir('DELETE FROM siniflar WHERE id = ?', id);
+export async function deleteClassroom(id: number) {
+  await requireAdmin();
+  if (!isClassroomActive(id)) redirect('/admin/classes');
+  const enrollmentCount = queryOne<{ n: number }>('SELECT COUNT(*) AS n FROM enrollments WHERE class_id = ?', id)?.n ?? 0;
+  const lessonCount = queryOne<{ n: number }>('SELECT COUNT(*) AS n FROM lesson_logs WHERE class_id = ?', id)?.n ?? 0;
+  if (enrollmentCount || lessonCount) redirect(`/admin/classes?edit=${id}&error=${enrollmentCount ? 'student' : 'lesson'}`);
+  execute('DELETE FROM classes WHERE id = ?', id);
   revalidatePath('/', 'layout');
   redirect('/admin/classes');
 }
 
-const ORNEK_DERSLER = ['Türkçe', 'Matematik', 'Fen Bilimleri', 'Sosyal Bilgiler', 'İngilizce', 'Fizik', 'Kimya', 'Biyoloji', 'Tarih', 'Coğrafya', 'Edebiyat', 'Geometri'];
+const SAMPLE_SUBJECTS = ['Türkçe', 'Matematik', 'Fen Bilimleri', 'Sosyal Bilgiler', 'İngilizce', 'Fizik', 'Kimya', 'Biyoloji', 'Tarih', 'Coğrafya', 'Edebiyat', 'Geometri'];
 
-export async function dersEkle(_: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
-  await yoneticiGerekli();
-  const sonuc = parseWithZod(f, { schema: dersTanimSemasi });
-  if (sonuc.status !== 'success') return sonuc.reply();
-  const { ad } = sonuc.value;
-  if (bir('SELECT id FROM dersler WHERE lower(ad) = lower(?)', ad)) return sonuc.reply({ fieldErrors: { ad: ['Bu ders zaten var.'] } });
-  calistir('INSERT INTO dersler (ad) VALUES (?)', ad);
+export async function addSubject(_: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
+  await requireAdmin();
+  const result = parseWithZod(f, { schema: subjectSchema });
+  if (result.status !== 'success') return result.reply();
+  const { name } = result.value;
+  if (queryOne('SELECT id FROM subjects WHERE lower(name) = lower(?)', name)) return result.reply({ fieldErrors: { name: ['Bu ders zaten var.'] } });
+  execute('INSERT INTO subjects (name) VALUES (?)', name);
   revalidatePath('/', 'layout');
-  return sonuc.reply({ resetForm: true });
+  return result.reply({ resetForm: true });
 }
 
-export async function ornekDersleriEkle() {
-  await yoneticiGerekli();
-  for (const d of ORNEK_DERSLER) calistir('INSERT OR IGNORE INTO dersler (ad) VALUES (?)', d);
-  revalidatePath('/', 'layout');
-}
-
-export async function dersTanimSil(id: number) {
-  await yoneticiGerekli();
-  if (bir('SELECT id FROM ders_kayitlari WHERE ders_id = ?', id)) return;
-  calistir('DELETE FROM dersler WHERE id = ?', id);
+export async function addSampleSubjects() {
+  await requireAdmin();
+  for (const d of SAMPLE_SUBJECTS) execute('INSERT OR IGNORE INTO subjects (name) VALUES (?)', d);
   revalidatePath('/', 'layout');
 }
 
-export async function kullaniciKaydet(id: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
-  const ben = await yoneticiGerekli();
-  const kendisi = id === ben.id;
-  const sonuc = parseWithZod(f, { schema: kullaniciSemasi(id, kendisi) });
-  if (sonuc.status !== 'success') return sonuc.reply();
+export async function deleteSubject(id: number) {
+  await requireAdmin();
+  if (queryOne('SELECT id FROM lesson_logs WHERE subject_id = ?', id)) return;
+  execute('DELETE FROM subjects WHERE id = ?', id);
+  revalidatePath('/', 'layout');
+}
+
+export async function saveUser(id: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
+  const isOwnAccount = await requireAdmin();
+  const isEditingSelf = id === isOwnAccount.id;
+  const result = parseWithZod(f, { schema: userSchema(id, isEditingSelf) });
+  if (result.status !== 'success') return result.reply();
   const v = {
-    ...sonuc.value,
-    rol: kendisi ? 'yonetici' as const : sonuc.value.rol as Rol,
-    aktif: kendisi ? true : !!sonuc.value.aktif,
+    ...result.value,
+    role: isEditingSelf ? 'admin' as const : result.value.role as UserRole,
+    isActive: isEditingSelf ? true : !!result.value.isActive,
   };
-  if (bir('SELECT id FROM kullanicilar WHERE kullanici_adi = ? AND id != ?', v.kadi, id ?? 0)) {
-    return sonuc.reply({ fieldErrors: { kadi: ['Bu kullanıcı adı alınmış.'] } });
+  if (queryOne('SELECT id FROM users WHERE username = ? AND id != ?', v.username, id ?? 0)) {
+    return result.reply({ fieldErrors: { username: ['Bu kullanıcı adı alınmış.'] } });
   }
 
   if (id) {
-    calistir('UPDATE kullanicilar SET ad = ?, soyad = ?, kullanici_adi = ?, telefon = ?, rol = ?, aktif = ? WHERE id = ?', v.ad, v.soyad, v.kadi, v.telefon || null, v.rol, v.aktif ? 1 : 0, id);
-    if (v.sifre) calistir('UPDATE kullanicilar SET sifre_hash = ? WHERE id = ?', sifreHash(v.sifre), id);
+    execute('UPDATE users SET first_name = ?, last_name = ?, username = ?, phone = ?, role = ?, is_active = ? WHERE id = ?', v.firstName, v.lastName, v.username, v.phone || null, v.role, v.isActive ? 1 : 0, id);
+    if (v.password) execute('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(v.password), id);
     // Pasife alınan veya şifresi değişen kullanıcının açık oturumları kapatılır.
-    if (!v.aktif || v.sifre) calistir('DELETE FROM oturumlar WHERE kullanici_id = ?', id);
+    if (!v.isActive || v.password) execute('DELETE FROM sessions WHERE user_id = ?', id);
   } else {
-    calistir(
-      'INSERT INTO kullanicilar (ad, soyad, kullanici_adi, telefon, sifre_hash, rol, aktif) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      v.ad, v.soyad, v.kadi, v.telefon || null, sifreHash(v.sifre), v.rol, v.aktif ? 1 : 0,
+    execute(
+      'INSERT INTO users (first_name, last_name, username, phone, password_hash, role, is_active) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      v.firstName, v.lastName, v.username, v.phone || null, hashPassword(v.password), v.role, v.isActive ? 1 : 0,
     );
   }
   revalidatePath('/', 'layout');
   redirect('/admin/teachers');
 }
 
-export async function kurumAdiKaydet(_: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
-  await yoneticiGerekli();
-  const sonuc = parseWithZod(f, { schema: kurumAdiSemasi });
-  if (sonuc.status !== 'success') return sonuc.reply();
-  const { kurum: ad } = sonuc.value;
-  calistir('UPDATE kurum_ayarlari SET kurum_adi = ? WHERE id = 1', ad);
+export async function saveInstitutionName(_: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
+  await requireAdmin();
+  const result = parseWithZod(f, { schema: institutionNameSchema });
+  if (result.status !== 'success') return result.reply();
+  const { institutionName } = result.value;
+  execute('UPDATE institution_settings SET institution_name = ? WHERE id = 1', institutionName);
   revalidatePath('/', 'layout');
-  return sonuc.reply();
+  return result.reply();
 }

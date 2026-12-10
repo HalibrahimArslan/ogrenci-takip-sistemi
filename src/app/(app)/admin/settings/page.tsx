@@ -1,20 +1,20 @@
 import { InstitutionNameForm } from '@/components/InstitutionNameForm';
 import { Notice, Section, Card, PageHeader } from '@/components/ui';
-import { kurumAdi, yoneticiGerekli } from '@/lib/session';
-import { whatsappAcik } from '@/lib/whatsapp';
+import { getInstitutionName, requireAdmin } from '@/lib/session';
+import { isWhatsAppEnabled } from '@/lib/whatsapp';
 
 export const metadata = { title: 'Kurum ayarları' };
 
 export default async function InstitutionSettingsPage() {
-  await yoneticiGerekli();
+  await requireAdmin();
   return (
     <div>
       <PageHeader title="Kurum ayarları" backHref="/admin" />
       <Card className="p-4">
-        <InstitutionNameForm name={kurumAdi() ?? ''} />
+        <InstitutionNameForm name={getInstitutionName() ?? ''} />
       </Card>
       <Section title="Veli bildirimleri" />
-      {whatsappAcik() ? (
+      {isWhatsAppEnabled() ? (
         <Notice tone="success">WhatsApp Business bağlı. Bildirimler onaylı şablonlarla otomatik gönderilir.</Notice>
       ) : (
         <Notice tone="warning">

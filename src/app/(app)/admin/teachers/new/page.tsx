@@ -1,11 +1,11 @@
 import { UserForm } from '@/components/UserForm';
 import { Notice, PageHeader } from '@/components/ui';
-import { yoneticiGerekli } from '@/lib/session';
+import { requireAdmin } from '@/lib/session';
 
 export const metadata = { title: 'Yeni öğretmen' };
 
 export default async function NewTeacherPage() {
-  await yoneticiGerekli();
+  await requireAdmin();
   return (
     <div>
       <PageHeader title="Yeni öğretmen" backHref="/admin/teachers" />

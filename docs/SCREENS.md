@@ -175,3 +175,8 @@ Dönem (varsayılan aktif), sınıf, öğrenci durumu (aktif/pasif/tümü), deva
 | Bildirim kanalı | WhatsApp Business (ayarlıysa), değilse yoklamayı alanın telefonundaki mesaj uygulaması |
 | Devamsızlık uyarısı | 10 gün ve üzeri kırmızı rozet |
 | Sıralama | Öğrenci no |
+
+
+## URL ve dönem adları
+
+URL yolları ve sorgu parametreleri İngilizcedir. Eski yollar kalıcı yönlendirmelerle yeni rotalara taşınır. Masaüstü kenar menüsünde kurum adının altında aktif dönem adı; ana sayfada tarih satırında aktif dönem adı gösterilir. Arşiv dönemleri yalnızca görüntülenebilir.

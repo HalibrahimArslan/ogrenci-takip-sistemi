@@ -1,76 +1,68 @@
-export type Rol = 'yonetici' | 'ogretmen';
-export type Durum = 'G' | 'Y' | 'GK' | 'I';
+export type UserRole = 'admin' | 'teacher';
+export type AttendanceStatus = 'present' | 'absent' | 'late' | 'excused';
 
-export const DURUMLAR: Durum[] = ['G', 'Y', 'GK', 'I'];
+export const ATTENDANCE_STATUSES: AttendanceStatus[] = ['present', 'absent', 'late', 'excused'];
 
-export const DURUM_BILGI: Record<Durum, { kisa: string; ad: string }> = {
-  G: { kisa: 'G', ad: 'Geldi' },
-  Y: { kisa: 'Y', ad: 'Gelmedi' },
-  GK: { kisa: 'GK', ad: 'Geç kaldı' },
-  I: { kisa: 'İ', ad: 'İzinli' },
-};
-
-export interface Kullanici {
+export interface User {
   id: number;
-  ad: string;
-  soyad: string;
-  kullanici_adi: string;
-  telefon: string | null;
-  rol: Rol;
-  aktif: number;
+  firstName: string;
+  lastName: string;
+  username: string;
+  phone: string | null;
+  role: UserRole;
+  isActive: number;
 }
 
-export interface Sinif {
+export interface Classroom {
   id: number;
-  ad: string;
-  sinif_ogretmeni_id: number | null;
-  ogretmen_adi: string | null;
-  ogrenci_sayisi: number;
+  name: string;
+  homeroomTeacherId: number | null;
+  teacherName: string | null;
+  studentCount: number;
 }
 
-export interface Ogrenci {
+export interface Student {
   id: number;
-  sinif_id: number;
-  sinif_adi?: string;
-  okul_no: string;
-  ad: string;
-  soyad: string;
-  tc: string;
-  okul: string;
-  adres: string;
-  anne_baba_durumu: string;
-  aktif: number;
+  classroomId: number;
+  classroomName?: string;
+  studentNumber: string;
+  firstName: string;
+  lastName: string;
+  nationalId: string;
+  school: string;
+  address: string;
+  parentStatus: string;
+  isActive: number;
 }
 
-export interface Veli {
+export interface Guardian {
   id: number;
-  ad: string;
-  soyad: string;
-  telefon: string;
-  sms_alsin: number;
-  yakinlik?: string;
+  firstName: string;
+  lastName: string;
+  phone: string;
+  receivesSms: number;
+  relationship?: string;
 }
 
-export interface Ders {
+export interface Subject {
   id: number;
-  ad: string;
+  name: string;
 }
 
-export interface DersKaydi {
+export interface LessonLog {
   id: number;
-  sinif_id: number;
-  ders_id: number;
-  ogretmen_id: number;
-  tarih: string;
-  ders_saati: number;
-  konu: string;
-  aciklama: string | null;
-  odev: string | null;
-  sinif_adi?: string;
-  ders_adi?: string;
-  ogretmen_adi?: string;
+  classroomId: number;
+  subjectId: number;
+  teacherId: number;
+  date: string;
+  lessonNumber: number;
+  topic: string;
+  notes: string | null;
+  homework: string | null;
+  classroomName?: string;
+  subjectName?: string;
+  teacherName?: string;
 }
 
-export const ANNE_BABA_DURUMLARI = ['Birlikte', 'Ayrı / Boşanmış', 'Anne vefat', 'Baba vefat', 'İkisi de vefat'];
-export const YAKINLIKLAR = ['Anne', 'Baba', 'Vasi', 'Diğer'];
-
+export const PARENT_STATUSES = ['together', 'separated', 'mother_deceased', 'father_deceased', 'both_deceased'] as const;
+export const RELATIONSHIPS = ['mother', 'father', 'legal_guardian', 'other'] as const;

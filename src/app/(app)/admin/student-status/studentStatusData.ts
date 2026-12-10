@@ -1,38 +1,38 @@
 // Öğrenci durum paneli: filtreleri çözme, devam oranı, süzme ve sıralama. Sayfa ve CSV aynı mantığı kullanır.
 import 'server-only';
-import { aktifDonem, donem, ogrenciDurumlari, siniflar, type Donem, type OgrenciDurumuSatiri } from '@/lib/queries';
+import { getActivePeriod, period, listStudentStatuses, listClassrooms, type Period, type StudentStatusRow } from '@/lib/queries';
 
-export type Esik = '' | '5' | '10' | 'oran90';
-export type Siralama = 'ad' | 'sinif' | 'oran' | 'gelmedi';
-type Durum = 'aktif' | 'pasif' | 'hepsi';
+export type AbsenceThreshold = '' | '5' | '10' | 'under_90';
+export type SortOrder = 'name' | 'class' | 'rate' | 'absences';
+type AttendanceStatus = 'active' | 'inactive' | 'all';
 
-export interface Filtre {
-  donem: Donem;
-  sinifId: number;
-  durum: Durum;
-  esik: Esik;
+export interface Filters {
+  period: Period;
+  classroomId: number;
+  status: AttendanceStatus;
+  threshold: AbsenceThreshold;
   q: string;
-  sirala: Siralama;
+  sort: SortOrder;
 }
 
-export type DurumSatiri = OgrenciDurumuSatiri & { oran: number | null };
+export type StatusRow = StudentStatusRow & { rate: number | null };
 
-type Parametreler = Record<string, string | string[] | undefined>;
+type QueryParameters = Record<string, string | string[] | undefined>;
 
-const tek = (v: string | string[] | undefined) => (typeof v === 'string' ? v : Array.isArray(v) ? (v[0] ?? '') : '');
-const secenek = <T extends string>(v: string, liste: readonly T[], varsayilan: T): T => (liste.includes(v as T) ? (v as T) : varsayilan);
+const getSingleParameter = (v: string | string[] | undefined) => (typeof v === 'string' ? v : Array.isArray(v) ? (v[0] ?? '') : '');
+const selectOption = <T extends string>(v: string, rows: readonly T[], defaultValue: T): T => (rows.includes(v as T) ? (v as T) : defaultValue);
 
-export function filtreCoz(sp: Parametreler): Filtre {
-  const d = donem(Number(tek(sp.donem))) ?? aktifDonem();
-  const sinifId = Number(tek(sp.sinif)) || 0;
+export function parseFilters(sp: QueryParameters): Filters {
+  const d = period(Number(getSingleParameter(sp.period))) ?? getActivePeriod();
+  const classroomId = Number(getSingleParameter(sp.class)) || 0;
   return {
-    donem: d,
+    period: d,
     // Seçilen dönemde olmayan sınıf yok sayılır (dönem değiştirilince eski sınıf kalabilir).
-    sinifId: siniflar(d.id).some((s) => s.id === sinifId) ? sinifId : 0,
-    durum: secenek(tek(sp.durum), ['aktif', 'pasif', 'hepsi'] as const, 'aktif'),
-    esik: secenek(tek(sp.esik), ['', '5', '10', 'oran90'] as const, ''),
-    q: tek(sp.q).trim().slice(0, 100),
-    sirala: secenek(tek(sp.sirala), ['ad', 'sinif', 'oran', 'gelmedi'] as const, 'ad'),
+    classroomId: listClassrooms(d.id).some((s) => s.id === classroomId) ? classroomId : 0,
+    status: selectOption(getSingleParameter(sp.status), ['active', 'inactive', 'all'] as const, 'active'),
+    threshold: selectOption(getSingleParameter(sp.threshold), ['', '5', '10', 'under_90'] as const, ''),
+    q: getSingleParameter(sp.q).trim().slice(0, 100),
+    sort: selectOption(getSingleParameter(sp.sort), ['name', 'class', 'rate', 'absences'] as const, 'name'),
   };
 }
 
@@ -41,58 +41,58 @@ export function filtreCoz(sp: Parametreler): Filtre {
  * Geç kalan geldi sayılır; izinli (İ) gelmemiş sayılır ama paydada kalır, yani izin de oranı düşürür.
  * Hiç yoklama kaydı yoksa null ("—").
  */
-export function devamOrani(r: { g: number; y: number; gk: number; i: number }): number | null {
-  const toplam = r.g + r.y + r.gk + r.i;
-  return toplam ? ((r.g + r.gk) / toplam) * 100 : null;
+export function calculateAttendanceRate(r: { presentCount: number; absentCount: number; lateCount: number; excusedCount: number }): number | null {
+  const total = r.presentCount + r.absentCount + r.lateCount + r.excusedCount;
+  return total ? ((r.presentCount + r.lateCount) / total) * 100 : null;
 }
 
-const ad = (r: DurumSatiri) => `${r.ad} ${r.soyad}`;
-const harf = (a: string, b: string) => a.localeCompare(b, 'tr');
+const fullName = (r: StatusRow) => `${r.firstName} ${r.lastName}`;
+const compareTurkishText = (a: string, b: string) => a.localeCompare(b, 'tr');
 
-const SIRALAYICILAR: Record<Siralama, (a: DurumSatiri, b: DurumSatiri) => number> = {
-  ad: (a, b) => harf(ad(a), ad(b)),
-  sinif: (a, b) => harf(a.sinif_adi, b.sinif_adi) || harf(ad(a), ad(b)),
+const SORT_COMPARATORS: Record<SortOrder, (a: StatusRow, b: StatusRow) => number> = {
+  name: (a, b) => compareTurkishText(fullName(a), fullName(b)),
+  class: (a, b) => compareTurkishText(a.classroomName, b.classroomName) || compareTurkishText(fullName(a), fullName(b)),
   // En düşük oran önce; kaydı olmayanlar sonda.
-  oran: (a, b) => (a.oran ?? Infinity) - (b.oran ?? Infinity) || harf(ad(a), ad(b)),
-  gelmedi: (a, b) => b.y - a.y || harf(ad(a), ad(b)),
+  rate: (a, b) => (a.rate ?? Infinity) - (b.rate ?? Infinity) || compareTurkishText(fullName(a), fullName(b)),
+  absences: (a, b) => b.absentCount - a.absentCount || compareTurkishText(fullName(a), fullName(b)),
 };
 
-export function durumListesi(f: Filtre): DurumSatiri[] {
-  const ara = f.q.toLocaleLowerCase('tr');
-  return ogrenciDurumlari({ donemId: f.donem.id, sinifId: f.sinifId || undefined, durum: f.durum })
-    .map((r) => ({ ...r, oran: devamOrani(r) }))
-    .filter((r) => !ara || ad(r).toLocaleLowerCase('tr').includes(ara) || r.okul_no === f.q)
+export function listStatusRows(f: Filters): StatusRow[] {
+  const search = f.q.toLocaleLowerCase('tr');
+  return listStudentStatuses({ periodId: f.period.id, classroomId: f.classroomId || undefined, status: f.status })
+    .map((r) => ({ ...r, rate: calculateAttendanceRate(r) }))
+    .filter((r) => !search || fullName(r).toLocaleLowerCase('tr').includes(search) || r.studentNumber === f.q)
     .filter((r) =>
-      f.esik === '5' ? r.y >= 5 : f.esik === '10' ? r.y >= 10 : f.esik === 'oran90' ? r.oran !== null && r.oran < 90 : true,
+      f.threshold === '5' ? r.absentCount >= 5 : f.threshold === '10' ? r.absentCount >= 10 : f.threshold === 'under_90' ? r.rate !== null && r.rate < 90 : true,
     )
-    .sort(SIRALAYICILAR[f.sirala]);
+    .sort(SORT_COMPARATORS[f.sort]);
 }
 
-/** Filtreleri URL sorgusuna çevirir; varsayılan değerler yazılmaz. `degisen` ile tek alan değiştirilebilir. */
-export function sorguMetni(f: Filtre, degisen: Partial<Record<'sirala', Siralama>> = {}): string {
-  const aktif = aktifDonem().id;
+/** Filtreleri URL sorgusuna çevirir; varsayılan değerler yazılmaz. `changes` ile tek alan değiştirilebilir. */
+export function buildQueryString(f: Filters, changes: Partial<Record<'sort', SortOrder>> = {}): string {
+  const isActive = getActivePeriod().id;
   const p = new URLSearchParams();
-  const sirala = degisen.sirala ?? f.sirala;
-  if (f.donem.id !== aktif) p.set('donem', String(f.donem.id));
-  if (f.sinifId) p.set('sinif', String(f.sinifId));
-  if (f.durum !== 'aktif') p.set('durum', f.durum);
-  if (f.esik) p.set('esik', f.esik);
+  const sort = changes.sort ?? f.sort;
+  if (f.period.id !== isActive) p.set('period', String(f.period.id));
+  if (f.classroomId) p.set('class', String(f.classroomId));
+  if (f.status !== 'active') p.set('status', f.status);
+  if (f.threshold) p.set('threshold', f.threshold);
   if (f.q) p.set('q', f.q);
-  if (sirala !== 'ad') p.set('sirala', sirala);
+  if (sort !== 'name') p.set('sort', sort);
   const s = p.toString();
   return s ? `?${s}` : '';
 }
 
 /** "2026-2027 LGS Hazırlık" → "2026-2027-lgs-hazirlik" */
-export function dosyaAdi(metin: string): string {
-  const harfler: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' };
+export function makeFileName(message: string): string {
+  const turkishLetters: Record<string, string> = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u' };
   return (
-    metin
+    message
       .toLocaleLowerCase('tr')
-      .replace(/[çğıöşü]/g, (c) => harfler[c])
+      .replace(/[çğıöşü]/g, (c) => turkishLetters[c])
       .normalize('NFD')
       .replace(/[̀-ͯ]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'donem'
+      .replace(/^-+|-+$/g, '') || 'period'
   );
 }

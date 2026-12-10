@@ -2,58 +2,58 @@ import 'server-only';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { bir, calistir } from './db';
-import type { Kullanici } from './types';
+import { queryOne, execute } from './db';
+import type { User } from './types';
 
-const CEREZ = 'oturum';
-const SURE_GUN = 30;
+const SESSION_COOKIE = 'session';
+const SESSION_LIFETIME_DAYS = 30;
 
-export function sifreHash(sifre: string): string {
-  const tuz = randomBytes(16).toString('hex');
-  return `${tuz}:${scryptSync(sifre, tuz, 64).toString('hex')}`;
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString('hex');
+  return `${salt}:${scryptSync(password, salt, 64).toString('hex')}`;
 }
 
-export function sifreDogru(sifre: string, kayitli: string): boolean {
-  const [tuz, hash] = kayitli.split(':');
-  if (!tuz || !hash) return false;
+export function verifyPassword(password: string, storedHash: string): boolean {
+  const [salt, hash] = storedHash.split(':');
+  if (!salt || !hash) return false;
   const a = Buffer.from(hash, 'hex');
-  const b = scryptSync(sifre, tuz, 64);
+  const b = scryptSync(password, salt, 64);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function kurumAdi(): string | null {
-  return bir<{ kurum_adi: string }>('SELECT kurum_adi FROM kurum_ayarlari WHERE id = 1')?.kurum_adi ?? null;
+export function getInstitutionName(): string | null {
+  return queryOne<{ institutionName: string }>('SELECT institution_name FROM institution_settings WHERE id = 1')?.institutionName ?? null;
 }
 
-export async function oturumAc(kullaniciId: number) {
+export async function createSession(userId: number) {
   const token = randomBytes(32).toString('hex');
-  const bitis = new Date(Date.now() + SURE_GUN * 86400_000);
-  calistir('INSERT INTO oturumlar (token, kullanici_id, bitis) VALUES (?, ?, ?)', token, kullaniciId, bitis.toISOString());
-  (await cookies()).set(CEREZ, token, {
+  const endDate = new Date(Date.now() + SESSION_LIFETIME_DAYS * 86400_000);
+  execute('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)', token, userId, endDate.toISOString());
+  (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
-    expires: bitis,
+    expires: endDate,
   });
 }
 
-export async function oturumKapat() {
+export async function deleteSession() {
   const c = await cookies();
-  const token = c.get(CEREZ)?.value;
-  if (token) calistir('DELETE FROM oturumlar WHERE token = ?', token);
-  c.delete(CEREZ);
+  const token = c.get(SESSION_COOKIE)?.value;
+  if (token) execute('DELETE FROM sessions WHERE token = ?', token);
+  c.delete(SESSION_COOKIE);
 }
 
 /** Giriş yapmış kullanıcı (yoksa null). */
-export async function mevcutKullanici(): Promise<Kullanici | null> {
-  const token = (await cookies()).get(CEREZ)?.value;
+export async function getCurrentUser(): Promise<User | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   return (
-    bir<Kullanici>(
-      `SELECT k.id, k.ad, k.soyad, k.kullanici_adi, k.telefon, k.rol, k.aktif
-       FROM oturumlar o JOIN kullanicilar k ON k.id = o.kullanici_id
-       WHERE o.token = ? AND o.bitis > ? AND k.aktif = 1`,
+    queryOne<User>(
+      `SELECT k.id, k.first_name, k.last_name, k.username, k.phone, k.role, k.is_active
+       FROM sessions o JOIN users k ON k.id = o.user_id
+       WHERE o.token = ? AND o.expires_at > ? AND k.is_active = 1`,
       token,
       new Date().toISOString(),
     ) ?? null
@@ -61,15 +61,15 @@ export async function mevcutKullanici(): Promise<Kullanici | null> {
 }
 
 /** Korumalı sayfa ve eylemler için: oturum yoksa girişe, kurum kurulmamışsa kuruluma yönlendirir. */
-export async function kullaniciGerekli(): Promise<Kullanici> {
-  if (!kurumAdi()) redirect('/setup');
-  const k = await mevcutKullanici();
+export async function requireUser(): Promise<User> {
+  if (!getInstitutionName()) redirect('/setup');
+  const k = await getCurrentUser();
   if (!k) redirect('/login');
   return k;
 }
 
-export async function yoneticiGerekli(): Promise<Kullanici> {
-  const k = await kullaniciGerekli();
-  if (k.rol !== 'yonetici') redirect('/');
+export async function requireAdmin(): Promise<User> {
+  const k = await requireUser();
+  if (k.role !== 'admin') redirect('/');
   return k;
 }

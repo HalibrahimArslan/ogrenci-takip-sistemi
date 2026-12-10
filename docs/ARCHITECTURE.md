@@ -57,38 +57,38 @@ Her kullanıcı kendi telefonundan veya bilgisayarından, kendi kullanıcı adı
 - **Ayarlı değilse:** Telefonda her öğrenci (veya duyuruda 15 kişilik parti) için mesaj uygulaması alıcılar
   ve metin dolu açılır, Gönder'e kullanıcı basar. Web uygulaması kendi başına SMS gönderemez; bu yüzden
   ekran telefondan kullanılmalıdır. Teslimat doğrulanamaz, uygulama "SMS açıldı" kaydı tutar.
-- Tüm gönderimler `bildirimler` tablosuna kanal (whatsapp / sms) ve sonuçla kaydedilir.
+- Tüm gönderimler `notifications` tablosuna kanal (whatsapp / sms) ve sonuçla kaydedilir.
 
 Devamsızlık metni:
 `Sayın veli, öğrenciniz {ad_soyad} {tarih} tarihinde kurumumuza gelmemiştir. {kurum_adi}`
 
 ## Veri modeli (SQLite)
 
-| Tablo | Alanlar | Not |
+Kod, dosya, veritabanı ve URL adları İngilizcedir. Kullanıcıya görünen metinler Türkçe kalır. Şema sürümü `PRAGMA user_version` ile tutulur; geçişler `src/lib/db.ts` içindeki `MIGRATIONS` listesindedir. Eski kurulumdaki veriler göç sırasında korunur.
+
+| Table | Columns | Not |
 | --- | --- | --- |
-| kurum_ayarlari | kurum_adi | Tek satır |
-| kullanicilar | ad, soyad, kullanici_adi (benzersiz), telefon, sifre_hash, rol (yonetici / ogretmen), aktif | Şifre scrypt + tuz |
-| oturumlar | token, kullanici_id, bitis | Çerezdeki oturum |
-| ogrenciler | sinif_id, okul_no, ad, soyad, tc (benzersiz), okul, adres, anne_baba_durumu, aktif | `okul` = öğrencinin gittiği okul; `okul_no` arayüzde "Öğrenci no" |
-| veliler | ad, soyad, telefon (benzersiz), sms_alsin | |
-| ogrenci_veli | ogrenci_id, veli_id, yakinlik | Çoka-çok |
-| dersler | ad (benzersiz) | |
-| ders_kayitlari | sinif_id, ders_id, ogretmen_id, tarih, ders_saati, konu, aciklama, odev | (sinif_id, tarih, ders_saati) benzersiz |
-| yoklamalar | ogrenci_id, tarih, durum (G / Y / GK / I), alan_kullanici_id, kayit_zamani | (ogrenci_id, tarih) benzersiz |
-| duyurular | yazar_id, baslik, icerik, tum_kurum, olusturma | |
-| duyuru_siniflari | duyuru_id, sinif_id | |
-| bildirimler | gonderen_id, veli_id, ogrenci_id, duyuru_id, telefon, metin, tur (devamsizlik / duyuru / odev), kanal (whatsapp / sms), ilgili_tarih, sonuc, hata | Her gönderim veya açılan SMS |
-| donemler | ad, baslangic, bitis, durum (aktif / arsiv), olusturma | Aynı anda tek aktif dönem vardır; arşiv dönemler salt okunurdur |
-| siniflar | donem_id, ad, sinif_ogretmeni_id, kopya_kaynagi_id | Sınıf bir döneme aittir; ad dönem içinde benzersizdir. Yeni döneme geçerken sınıflar kopyalanabilir |
-| sinif_kayitlari | ogrenci_id, sinif_id, baslangic, bitis, ayrilma_nedeni | Öğrencinin dönem sınıfını ve geçmiş sınıf kayıtlarını tutar; `aktarildi`, `ayrildi` veya `sinif_degisti` olabilir |
+| institution_settings | institution_name | Tek satır |
+| users | first_name, last_name, username, phone, password_hash, role (`admin` / `teacher`), is_active | Şifre scrypt + tuz |
+| sessions | token, user_id, expires_at | `session` çerezindeki oturum |
+| students | class_id, student_number, first_name, last_name, national_id, school, address, parent_status, is_active | `school` öğrencinin gittiği okuldur |
+| guardians | first_name, last_name, phone, receives_sms | |
+| student_guardians | student_id, guardian_id, relationship | Çoka-çok |
+| subjects | name | Ders listesi |
+| lesson_logs | class_id, subject_id, teacher_id, date, lesson_number, topic, notes, homework | (class_id, date, lesson_number) benzersiz |
+| attendance_records | student_id, date, status (`present` / `absent` / `late` / `excused`), recorded_by, recorded_at | (student_id, date) benzersiz |
+| announcements | author_id, title, body, is_institution_wide, created_at, period_id | |
+| announcement_classes | announcement_id, class_id | |
+| notifications | sender_id, guardian_id, student_id, announcement_id, phone, message, type, channel, related_date, result, error, sent_at | Her gönderim veya açılan SMS |
+| periods | name, start_date, end_date, status (`active` / `archived`), created_at | Aynı anda tek aktif dönem vardır |
+| classes | period_id, name, homeroom_teacher_id, copied_from_id | Sınıf bir döneme aittir; adı dönem içinde benzersizdir |
+| enrollments | student_id, class_id, start_date, end_date, leave_reason | Öğrencinin dönem sınıfı ve geçmiş sınıf kayıtları |
 
-**Dönem** adı ve başlangıç/bitiş tarihleri olan çalışma aralığıdır (ör. “2026-2027” veya “Yaz Kursu 2027”). Günlük ekranlar etkin dönemin sınıflarını kullanır. Bir dönemdeki sınıflar, yoklamalar, ders kayıtları ve duyurular dönemle ilişkilidir; yoklama ve ders kaydı sınıf üzerinden döneme bağlanır.
+**Dönem**, sınıfları, yoklamaları, ders kayıtlarını ve duyuruları kapsayan çalışma aralığıdır. Günlük ekranlar aktif dönemin sınıflarını kullanır.
 
-**Arşiv**, tamamlanmış dönemin geçmiş kayıtlarının görüntülenebildiği salt okunur durumdur. Arşivde sınıf, yoklama, ders kaydı veya duyuru değiştirilemez. Yeni döneme geçişte eski dönem arşivlenir ve yeni dönem etkinleştirilir.
+**Arşiv**, tamamlanmış dönemin salt okunur görünümüdür. Arşivde sınıf, yoklama, ders kaydı veya duyuru değiştirilemez.
 
-**Sınıf kaydı**, öğrencinin belirli bir dönemde hangi sınıfta bulunduğunu ve kaydın ne zaman başladığını/bittiğini gösterir. Öğrenci kişi bilgileri ve velileri dönemden bağımsızdır; sınıf kayıtları dönemler arasındaki sınıf geçmişini korur. Aktif dönemdeki sınıf hızlı erişim için `ogrenciler.sinif_id` alanında da tutulur.
-
-Şema sürümü `PRAGMA user_version` ile tutulur; geçişler `src/lib/db.ts` içindeki `GOCLER` listesindedir. Eski kurulumdaki kayıtlar “Mevcut dönem” adlı aktif döneme bağlanır.
+**Sınıf kaydı**, öğrencinin belirli dönemde hangi sınıfta bulunduğunu ve kaydın ne zaman başladığını/bittiğini gösterir. Öğrenci ve veli bilgileri dönemden bağımsızdır; `enrollments` dönemler arasındaki sınıf geçmişini korur. Hızlı erişim için öğrencinin güncel sınıfı ayrıca `students.class_id` alanında tutulur.
 
 ## KVKK
 

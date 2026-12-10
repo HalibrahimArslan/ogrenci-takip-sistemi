@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useTransition, type ReactNode } from 'react';
-import { smsAcildiKaydet } from '@/lib/actions/notification';
-import { smsBaglantisi } from '@/lib/sms';
+import { recordSmsOpened } from '@/lib/actions/notification';
+import { createSmsLink } from '@/lib/sms';
 
 export type SmsRecipient = { guardianId: number; phone: string };
 
@@ -20,7 +20,7 @@ export function SmsButton({
 }: {
   recipients: SmsRecipient[];
   message: string;
-  kind: 'devamsizlik' | 'duyuru' | 'odev';
+  kind: 'absence' | 'announcement' | 'homework';
   studentId?: number;
   announcementId?: number;
   relatedDate?: string;
@@ -32,15 +32,15 @@ export function SmsButton({
   const [pending, startTransition] = useTransition();
   const [openedHere, setOpenedHere] = useState(false);
   const open = () => {
-    const href = smsBaglantisi(recipients.map((r) => r.phone), message, isIos());
+    const href = createSmsLink(recipients.map((r) => r.phone), message, isIos());
     startTransition(async () => {
-      await smsAcildiKaydet({
-        tur: kind,
-        metin: message,
-        alicilar: recipients.map((r) => ({ veliId: r.guardianId, telefon: r.phone })),
-        ogrenciId: studentId,
-        duyuruId: announcementId,
-        ilgiliTarih: relatedDate,
+      await recordSmsOpened({
+        type: kind,
+        message: message,
+        recipients: recipients.map((r) => ({ guardianId: r.guardianId, phone: r.phone })),
+        studentId: studentId,
+        announcementId: announcementId,
+        relatedDate: relatedDate,
       });
       setOpenedHere(true);
       onOpened?.();

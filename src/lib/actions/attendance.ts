@@ -2,41 +2,41 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { calistir, islem } from '../db';
-import { kullaniciGerekli } from '../session';
-import { aktifSinifMi, sinifaYetkili, sinifOgrencileri } from '../queries';
-import { bugun, gecerliTarih, gunEkle } from '../date';
-import { DURUMLAR, type Durum } from '../types';
+import { execute, withTransaction } from '../db';
+import { requireUser } from '../session';
+import { isClassroomActive, canAccessClassroom, listClassroomStudents } from '../queries';
+import { getToday, isValidDate, addDays } from '../date';
+import { ATTENDANCE_STATUSES, type AttendanceStatus } from '../types';
 import { parseWithZod } from '@conform-to/zod/v4';
 import type { SubmissionResult } from '@conform-to/react';
-import { yoklamaSemasi } from '../schemas';
+import { attendanceSchema } from '../schemas';
 
-export async function yoklamaKaydet(sinifId: number, tarih: string, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
-  const k = await kullaniciGerekli();
-  const sonuc = parseWithZod(f, { schema: yoklamaSemasi });
-  if (!sinifaYetkili(k, sinifId)) return sonuc.reply({ formErrors: ['Bu sınıfın yoklamasını yalnızca sınıf öğretmeni veya yönetici alabilir.'] });
-  if (!aktifSinifMi(sinifId)) return sonuc.reply({ formErrors: ['Arşivdeki dönemin sınıflarına yoklama girilemez.'] });
-  const enEski = k.rol === 'yonetici' ? gunEkle(bugun(), -30) : bugun();
-  if (!gecerliTarih(tarih) || tarih > bugun() || tarih < enEski) return sonuc.reply({ formErrors: ['Bu tarih için yoklama alınamaz.'] });
-  if (sonuc.status !== 'success') return sonuc.reply();
+export async function saveAttendance(classroomId: number, date: string, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
+  const k = await requireUser();
+  const result = parseWithZod(f, { schema: attendanceSchema });
+  if (!canAccessClassroom(k, classroomId)) return result.reply({ formErrors: ['Bu sınıfın yoklamasını yalnızca sınıf öğretmeni veya yönetici alabilir.'] });
+  if (!isClassroomActive(classroomId)) return result.reply({ formErrors: ['Arşivdeki dönemin sınıflarına yoklama girilemez.'] });
+  const earliestDate = k.role === 'admin' ? addDays(getToday(), -30) : getToday();
+  if (!isValidDate(date) || date > getToday() || date < earliestDate) return result.reply({ formErrors: ['Bu tarih için yoklama alınamaz.'] });
+  if (result.status !== 'success') return result.reply();
 
-  const ogrenciler = sinifOgrencileri(sinifId);
-  let gelmeyen = 0;
-  islem(() => {
-    for (const o of ogrenciler) {
-      const d = String(f.get(`durum-${o.id}`) ?? 'G') as Durum;
-      const durum = DURUMLAR.includes(d) ? d : 'G';
-      if (durum === 'Y') gelmeyen++;
-      calistir(
-        `INSERT INTO yoklamalar (ogrenci_id, tarih, durum, alan_kullanici_id) VALUES (?, ?, ?, ?)
-         ON CONFLICT(ogrenci_id, tarih) DO UPDATE SET durum = excluded.durum,
-           alan_kullanici_id = excluded.alan_kullanici_id, kayit_zamani = datetime('now','localtime')`,
-        o.id, tarih, durum, k.id,
+  const students = listClassroomStudents(classroomId);
+  let absentCount = 0;
+  withTransaction(() => {
+    for (const o of students) {
+      const rawStatus = String(f.get(`status-${o.id}`) ?? 'present') as AttendanceStatus;
+      const status = ATTENDANCE_STATUSES.includes(rawStatus) ? rawStatus : 'present';
+      if (status === 'absent') absentCount++;
+      execute(
+        `INSERT INTO attendance_records (student_id, date, status, recorded_by) VALUES (?, ?, ?, ?)
+         ON CONFLICT(student_id, date) DO UPDATE SET status = excluded.status,
+           recorded_by = excluded.recorded_by, recorded_at = datetime('now','localtime')`,
+        o.id, date, status, k.id,
       );
     }
   });
   revalidatePath('/', 'layout');
   // Gelmeyen varsa doğrudan veli bildirimi ekranına geçilir.
-  if (gelmeyen > 0) redirect(`/notify/absence?sinif=${sinifId}&tarih=${tarih}&yeni=1`);
-  redirect('/?yoklama=kaydedildi');
+  if (absentCount > 0) redirect(`/notify/absence?class=${classroomId}&date=${date}&new=1`);
+  redirect('/?attendance=saved');
 }

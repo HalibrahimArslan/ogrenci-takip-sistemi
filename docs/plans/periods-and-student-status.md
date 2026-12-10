@@ -37,14 +37,14 @@ yardım sayfası, MEB DYK yönergesi, bir dershane takip programı tanıtımı.
 ## 3. Veri modeli değişiklikleri (geçiş adımı 2)
 
 ```
-donemler(id, ad, baslangic, bitis, durum CHECK(durum IN ('aktif','arsiv')), olusturma)
-siniflar      + donem_id  (NOT NULL; ad dönem içinde benzersiz: UNIQUE(donem_id, ad))
+periods(id, ad, start_date, end_date, status CHECK(status IN ('active','archived')), created_at)
+classes      + period_id  (NOT NULL; ad dönem içinde benzersiz: UNIQUE(period_id, ad))
                + kopya_kaynagi_id (önceki dönemdeki sınıf, isteğe bağlı)
-sinif_kayitlari(ogrenci_id, sinif_id, baslangic, bitis, ayrilma_nedeni, PRIMARY KEY(ogrenci_id, sinif_id))
-duyurular     + donem_id
+enrollments(student_id, class_id, start_date, end_date, leave_reason, PRIMARY KEY(student_id, class_id))
+duyurular     + period_id
 ```
 
-- `ogrenciler.sinif_id` aktif dönemdeki sınıfı gösterir (hızlı sorgu için); geçmiş için `sinif_kayitlari`.
+- `students.class_id` aktif dönemdeki sınıfı gösterir (hızlı sorgu için); geçmiş için `enrollments`.
 - Yoklama ve ders kayıtları sınıf üzerinden döneme bağlıdır; ek sütun gerekmez.
 - Yazma işlemleri, hedef sınıfın dönemi arşivdeyse reddedilir (sunucu tarafında tek yardımcı fonksiyon).
 

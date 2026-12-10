@@ -1,16 +1,16 @@
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { SubjectForm } from '@/components/SubjectForm';
 import { Section, EmptyState, Card, PageHeader, ListRow } from '@/components/ui';
-import { hepsi } from '@/lib/db';
-import { dersTanimSil, ornekDersleriEkle } from '@/lib/actions/institution';
-import { yoneticiGerekli } from '@/lib/session';
+import { queryAll } from '@/lib/db';
+import { deleteSubject, addSampleSubjects } from '@/lib/actions/institution';
+import { requireAdmin } from '@/lib/session';
 
 export const metadata = { title: 'Dersler' };
 
 export default async function SubjectsPage() {
-  await yoneticiGerekli();
-  const liste = hepsi<{ id: number; ad: string; kayit: number }>(
-    'SELECT d.id, d.ad, (SELECT COUNT(*) FROM ders_kayitlari k WHERE k.ders_id = d.id) AS kayit FROM dersler d ORDER BY d.ad',
+  await requireAdmin();
+  const rows = queryAll<{ id: number; name: string; lessonCount: number }>(
+    'SELECT d.id, d.name, (SELECT COUNT(*) FROM lesson_logs k WHERE k.subject_id = d.id) AS lesson_count FROM subjects d ORDER BY d.name',
   );
   return (
     <div>
@@ -18,24 +18,24 @@ export default async function SubjectsPage() {
       <Card className="p-4">
         <SubjectForm />
       </Card>
-      <Section title={`Dersler (${liste.length})`} />
-      {liste.length === 0 ? (
+      <Section title={`Dersler (${rows.length})`} />
+      {rows.length === 0 ? (
         <Card>
           <EmptyState message="Henüz ders yok." icon="book" />
-          <form action={ornekDersleriEkle} className="pb-6 text-center">
+          <form action={addSampleSubjects} className="pb-6 text-center">
             <button className="btn-secondary">Örnek dersleri ekle</button>
           </form>
         </Card>
       ) : (
         <Card className="overflow-hidden">
-          {liste.map((d) => (
+          {rows.map((d) => (
             <ListRow
               key={d.id}
-              title={d.ad}
-              subtitle={d.kayit ? `${d.kayit} ders kaydı` : undefined}
+              title={d.name}
+              subtitle={d.lessonCount ? `${d.lessonCount} ders kaydı` : undefined}
               trailing={
-                d.kayit ? undefined : (
-                  <ConfirmButton action={dersTanimSil.bind(null, d.id)} question={`${d.ad} silinsin mi?`} className="btn-text text-absent">
+                d.lessonCount ? undefined : (
+                  <ConfirmButton action={deleteSubject.bind(null, d.id)} question={`${d.name} silinsin mi?`} className="btn-text text-absent">
                     Sil
                   </ConfirmButton>
                 )

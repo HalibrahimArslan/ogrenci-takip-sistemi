@@ -1,11 +1,11 @@
 import { redirect } from 'next/navigation';
-import { kurumAdi } from '@/lib/session';
+import { getInstitutionName } from '@/lib/session';
 import { SetupForm } from './SetupForm';
 
 export const metadata = { title: 'Kurulum' };
 
 export default function SetupPage() {
-  if (kurumAdi()) redirect('/login');
+  if (getInstitutionName()) redirect('/login');
   return (
     <>
       <h1 className="text-2xl font-bold">Hoş geldiniz</h1>

@@ -5,24 +5,23 @@
 ## Kapsam ve kurallar
 
 - Next.js (App Router, TypeScript, Tailwind v4) **monolith**: ayrı backend yok, yazma işlemleri Server Actions (`src/lib/actions`).
-- Veritabanı sunucudaki tek SQLite dosyası (`node:sqlite`, `src/lib/db.ts`). Şema değişikliği = `GOCLER` listesine yeni adım; mevcut veriyi koru.
+- Veritabanı sunucudaki tek SQLite dosyası (`node:sqlite`, `src/lib/db.ts`). Şema değişikliği = `MIGRATIONS` listesine yeni adım; mevcut veriyi koru.
 - Mobil (React Native/Expo) uygulama kaldırıldı; yeniden ekleme. Uygulama responsive + PWA.
-- **Kurum ≠ okul.** Kurum, uygulamayı kullanan dershanedir (`kurum_ayarlari.kurum_adi`). Öğrencinin `okul` alanı gittiği okuldur.
+- **Kurum ≠ okul.** Kurum, uygulamayı kullanan dershanedir (`institution_settings.institution_name`). Öğrencinin `school` alanı gittiği okuldur.
 - Veli bildirimi: WhatsApp Cloud API (`src/lib/whatsapp.ts`, onaylı şablonlar), ayarlı değilse `sms:` bağlantısı. Gizli anahtarlar yalnızca `.env.local`.
-- Her Server Action önce `kullaniciGerekli()` / `yoneticiGerekli()` ile yetki kontrol eder. Öğretmen yalnızca kendi sınıflarını görür.
+- Her Server Action önce `requireUser()` / `requireAdmin()` ile yetki kontrol eder. Öğretmen yalnızca kendi sınıflarını görür.
 - TC, adres ve aile durumu yalnızca yöneticiye, maskeli gösterilir (KVKK).
-- Arayüz metinleri Türkçe ve sade. URL segmentleri ve kaynak dosya/klasör adları İngilizce; veritabanı ve kod tanımlayıcıları Türkçe kalır.
+- Arayüz metinleri Türkçe ve sade. Tüm kod, dosya, veritabanı ve URL adları İngilizce; yalnızca kullanıcıya görünen metin Türkçe.
 - Sayfalar her istekte çalışır (`app/layout.tsx` içinde `connection()`); veritabanını derleme sırasında okumaya çalışma.
 
 ## Adlandırma
 
 - Bileşenler, dosyaları, prop'lar, ikon ve ton adları **İngilizce**: [.claude/skills/component-naming](.claude/skills/component-naming/SKILL.md).
-- Veri katmanı tanımlayıcıları (`src/lib`, tablolar, server actions) Türkçe kalır; dosya/klasör adları İngilizce olur. Bileşen sınırında eşle.
 
 ## Tasarım
 
-- Tasarım dokümanı: [docs/TASARIM.md](docs/TASARIM.md)
-- Ekranlar ve tasarım sistemi: [docs/EKRANLAR.md](docs/EKRANLAR.md)
+- Tasarım dokümanı: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Ekranlar ve tasarım sistemi: [docs/SCREENS.md](docs/SCREENS.md)
 - WhatsApp kurulumu: [docs/WHATSAPP.md](docs/WHATSAPP.md)
 - Renk ve köşe değerleri yalnızca `src/app/globals.css` (`@theme`, `@utility`); ortak bileşenler `src/components/ui.tsx`.
 

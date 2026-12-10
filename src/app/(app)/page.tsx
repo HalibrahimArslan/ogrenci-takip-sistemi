@@ -1,79 +1,79 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Section, EmptyState, Card, Badge, Icon, ListRow, type IconName } from '@/components/ui';
-import { kullaniciGerekli, kurumAdi } from '@/lib/session';
-import { aktifDonem, dersKayitlari, gelmeyenler, gunOzeti, yetkiliSiniflar, type SinifOzeti } from '@/lib/queries';
-import { bugun, selamla, uzunTarih } from '@/lib/date';
+import { requireUser, getInstitutionName } from '@/lib/session';
+import { getActivePeriod, listLessonLogs, listAbsentStudents, getDailySummary, listAuthorizedClassrooms, type ClassroomSummary } from '@/lib/queries';
+import { getToday, getGreeting, formatLongDate } from '@/lib/date';
 
 export default async function HomePage() {
-  const k = await kullaniciGerekli();
-  const yonetici = k.rol === 'yonetici';
-  const tarih = bugun();
-  const siniflar = yetkiliSiniflar(k);
-  const ozet = gunOzeti(tarih, siniflar);
-  const yoklar = gelmeyenler(tarih, yonetici ? undefined : siniflar.map((s) => s.id));
-  const dersler = dersKayitlari(yonetici ? undefined : k.id).filter((d) => d.tarih === tarih);
-  const alinmayan = ozet.filter((o) => !o.alindi && o.sinif.ogrenci_sayisi > 0);
-  const bekleyen = ozet.reduce((t, o) => t + o.bildirimBekleyen, 0);
-  const yoklamaliSinif = ozet.filter((o) => o.sinif.ogrenci_sayisi > 0).length;
+  const k = await requireUser();
+  const admin = k.role === 'admin';
+  const date = getToday();
+  const classrooms = listAuthorizedClassrooms(k);
+  const summaries = getDailySummary(date, classrooms);
+  const absentStudents = listAbsentStudents(date, admin ? undefined : classrooms.map((s) => s.id));
+  const listSubjects = listLessonLogs(admin ? undefined : k.id).filter((d) => d.date === date);
+  const pendingClassrooms = summaries.filter((o) => !o.isRecorded && o.classroom.studentCount > 0);
+  const pendingNotifications = summaries.reduce((t, o) => t + o.pendingNotificationCount, 0);
+  const classroomsWithStudents = summaries.filter((o) => o.classroom.studentCount > 0).length;
   // Classes still waiting for attendance come first, so the admin's next job is at the top.
-  const sirali = [...ozet].sort((a, b) => Number(a.alindi) - Number(b.alindi));
-  const ilkBekleyenSinif = ozet.find((o) => o.bildirimBekleyen > 0)?.sinif.id;
+  const sortedSummaries = [...summaries].sort((a, b) => Number(a.isRecorded) - Number(b.isRecorded));
+  const firstPendingClass = summaries.find((o) => o.pendingNotificationCount > 0)?.classroom.id;
 
   return (
     <>
       <div className="mb-4 md:mb-6">
         <p className="text-sm text-muted">
-          <span className="md:hidden">{kurumAdi()} · </span>
-          {uzunTarih(tarih)} · {aktifDonem().ad}
+          <span className="md:hidden">{getInstitutionName()} · </span>
+          {formatLongDate(date)} · {getActivePeriod().name}
         </p>
-        <h1 className="text-2xl/8 font-bold md:text-[1.75rem]/9">{`${selamla()}, ${k.ad}`}</h1>
+        <h1 className="text-2xl/8 font-bold md:text-[1.75rem]/9">{`${getGreeting()}, ${k.firstName}`}</h1>
       </div>
 
-      {yonetici ? (
+      {admin ? (
         <Card className="grid grid-cols-1 divide-y divide-divider sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <SummaryItem
             label="Yoklama"
-            value={yoklamaliSinif - alinmayan.length}
-            total={`/ ${yoklamaliSinif} sınıf alındı`}
-            state={alinmayan.length ? 'attention' : 'ok'}
-            action={alinmayan.length ? { label: `${alinmayan.length} sınıf bekliyor`, href: '#sinif-yoklamalari' } : undefined}
+            value={classroomsWithStudents - pendingClassrooms.length}
+            total={`/ ${classroomsWithStudents} sınıf alındı`}
+            state={pendingClassrooms.length ? 'attention' : 'ok'}
+            action={pendingClassrooms.length ? { label: `${pendingClassrooms.length} sınıf bekliyor`, href: '#sinif-yoklamalari' } : undefined}
           />
-          <SummaryItem label="Bugün devamsız" value={yoklar.length} total="öğrenci" state={yoklar.length ? 'alert' : 'ok'} />
+          <SummaryItem label="Bugün devamsız" value={absentStudents.length} total="öğrenci" state={absentStudents.length ? 'alert' : 'ok'} />
           <SummaryItem
             label="Veli bildirimi"
-            value={bekleyen}
-            total="bekliyor"
-            state={bekleyen ? 'attention' : 'ok'}
-            action={bekleyen ? { label: 'Bildirim gönder', href: `/notify/absence?sinif=${ilkBekleyenSinif}&tarih=${tarih}` } : undefined}
+            value={pendingNotifications}
+            total="pending"
+            state={pendingNotifications ? 'attention' : 'ok'}
+            action={pendingNotifications ? { label: 'Bildirim gönder', href: `/notify/absence?class=${firstPendingClass}&date=${date}` } : undefined}
           />
         </Card>
       ) : null}
 
       {/* Wide screens: attendance on the left, today's absentees and lessons on the right. */}
       <div className="lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-x-8">
-      <section id="sinif-yoklamalari" aria-label={yonetici ? 'Sınıfların yoklaması' : 'Yoklama'} className="scroll-mt-24">
-      <Section title={yonetici ? 'Sınıfların yoklaması' : 'Yoklama'} />
-      {ozet.length === 0 ? (
+      <section id="sinif-yoklamalari" aria-label={admin ? 'Sınıfların yoklaması' : 'Yoklama'} className="scroll-mt-24">
+      <Section title={admin ? 'Sınıfların yoklaması' : 'Yoklama'} />
+      {summaries.length === 0 ? (
         <Card>
           <EmptyState
-            message={yonetici ? 'Henüz sınıf eklenmedi.' : 'Size atanmış sınıf yok. Kurum yöneticinize başvurun.'}
-            action={yonetici ? { label: 'Sınıf ekle', href: '/admin/classes' } : undefined}
+            message={admin ? 'Henüz sınıf eklenmedi.' : 'Size atanmış sınıf yok. Kurum yöneticinize başvurun.'}
+            action={admin ? { label: 'Sınıf ekle', href: '/admin/classes' } : undefined}
           />
         </Card>
-      ) : yonetici ? (
+      ) : admin ? (
         <Card className="overflow-hidden">
-          {sirali.map((o) => (
+          {sortedSummaries.map((o) => (
             <ListRow
-              key={o.sinif.id}
-              href={`/attendance/${o.sinif.id}?tarih=${tarih}`}
-              title={o.sinif.ad}
-              subtitle={`${o.sinif.ogretmen_adi ?? 'Sınıf öğretmeni yok'} · ${o.sinif.ogrenci_sayisi} öğrenci`}
+              key={o.classroom.id}
+              href={`/attendance/${o.classroom.id}?date=${date}`}
+              title={o.classroom.name}
+              subtitle={`${o.classroom.teacherName ?? 'Sınıf öğretmeni yok'} · ${o.classroom.studentCount} öğrenci`}
               trailing={
-                o.alindi ? (
+                o.isRecorded ? (
                   <AttendanceBadge summary={o} />
                 ) : (
-                  <Link href={`/attendance/${o.sinif.id}?tarih=${tarih}`} className="btn-secondary min-h-10 px-3 text-sm">
+                  <Link href={`/attendance/${o.classroom.id}?date=${date}`} className="btn-secondary min-h-10 px-3 text-sm">
                     Yoklama al
                   </Link>
                 )
@@ -83,19 +83,19 @@ export default async function HomePage() {
         </Card>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-          {ozet.map((o) => (
-            <Card key={o.sinif.id} className="flex flex-col gap-3 p-4">
+          {summaries.map((o) => (
+            <Card key={o.classroom.id} className="flex flex-col gap-3 p-4">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-lg font-semibold">{o.sinif.ad} yoklaması</h3>
+                <h3 className="text-lg font-semibold">{o.classroom.name} yoklaması</h3>
                 <AttendanceBadge summary={o} />
               </div>
-              <p className="text-sm text-muted">{o.sinif.ogrenci_sayisi} öğrenci · Sınıf öğretmenisiniz</p>
-              <Link href={`/attendance/${o.sinif.id}?tarih=${tarih}`} className={o.alindi ? 'btn-secondary' : 'btn-primary'}>
-                {o.alindi ? 'Yoklamayı düzenle' : 'Yoklama al'}
+              <p className="text-sm text-muted">{o.classroom.studentCount} öğrenci · Sınıf öğretmenisiniz</p>
+              <Link href={`/attendance/${o.classroom.id}?date=${date}`} className={o.isRecorded ? 'btn-secondary' : 'btn-primary'}>
+                {o.isRecorded ? 'Yoklamayı düzenle' : 'Yoklama al'}
               </Link>
-              {o.bildirimBekleyen > 0 ? (
-                <Link href={`/notify/absence?sinif=${o.sinif.id}&tarih=${tarih}`} className="btn-text">
-                  {o.bildirimBekleyen} öğrencinin velisine bildirim gönder
+              {o.pendingNotificationCount > 0 ? (
+                <Link href={`/notify/absence?class=${o.classroom.id}&date=${date}`} className="btn-text">
+                  {o.pendingNotificationCount} öğrencinin velisine bildirim gönder
                 </Link>
               ) : null}
             </Card>
@@ -106,21 +106,21 @@ export default async function HomePage() {
       </section>
 
       <div className="mt-6 space-y-4">
-        <Panel title="Bugün gelmeyenler" count={yoklar.length}>
-          {yoklar.length === 0 ? (
+        <Panel title="Bugün gelmeyenler" count={absentStudents.length}>
+          {absentStudents.length === 0 ? (
             <PanelEmpty icon="users">Bugün devamsız öğrenci yok.</PanelEmpty>
           ) : (
-            yoklar.map((g) => (
+            absentStudents.map((g) => (
               <ListRow
                 key={g.id}
                 href={`/students/${g.id}`}
-                title={`${g.ad} ${g.soyad}`}
-                subtitle={g.sinif_adi}
+                title={`${g.firstName} ${g.lastName}`}
+                subtitle={g.classroomName}
                 trailing={
-                  g.bildirim > 0 ? (
+                  g.notificationCount > 0 ? (
                     <Badge tone="success">Bildirildi</Badge>
                   ) : (
-                    <Link href={`/notify/absence?sinif=${g.sinif_id}&tarih=${tarih}`} className="rounded-full">
+                    <Link href={`/notify/absence?class=${g.classroomId}&date=${date}`} className="rounded-full">
                       <Badge tone="warning">Bildirim bekliyor</Badge>
                     </Link>
                   )
@@ -131,8 +131,8 @@ export default async function HomePage() {
         </Panel>
 
         <Panel
-          title={yonetici ? 'Bugün girilen dersler' : 'Bugünkü ders kayıtlarım'}
-          count={dersler.length}
+          title={admin ? 'Bugün girilen dersler' : 'Bugünkü ders kayıtlarım'}
+          count={listSubjects.length}
           action={
             <Link href="/lessons/new" className="btn-text min-h-9 text-sm">
               <Icon name="plus" className="size-4" />
@@ -140,11 +140,11 @@ export default async function HomePage() {
             </Link>
           }
         >
-          {dersler.length === 0 ? (
+          {listSubjects.length === 0 ? (
             <PanelEmpty icon="book">Bugün girilmiş ders kaydı yok.</PanelEmpty>
           ) : (
-            dersler.map((d) => (
-              <ListRow key={d.id} href={`/lessons/${d.id}`} title={`${d.ders_adi} · ${d.sinif_adi}`} subtitle={`${d.ders_saati}. ders · ${d.konu}`} />
+            listSubjects.map((d) => (
+              <ListRow key={d.id} href={`/lessons/${d.id}`} title={`${d.subjectName} · ${d.classroomName}`} subtitle={`${d.lessonNumber}. ders · ${d.topic}`} />
             ))
           )}
         </Panel>
@@ -217,7 +217,7 @@ function PanelEmpty({ icon, children }: { icon: IconName; children: ReactNode })
   );
 }
 
-function AttendanceBadge({ summary: o }: { summary: SinifOzeti }) {
-  if (!o.alindi) return <Badge tone="warning">Alınmadı</Badge>;
-  return <Badge tone="success">{o.gelmeyen ? `Alındı · ${o.gelmeyen} devamsız` : 'Alındı'}</Badge>;
+function AttendanceBadge({ summary: o }: { summary: ClassroomSummary }) {
+  if (!o.isRecorded) return <Badge tone="warning">Alınmadı</Badge>;
+  return <Badge tone="success">{o.absenceCount ? `Alındı · ${o.absenceCount} devamsız` : 'Alındı'}</Badge>;
 }

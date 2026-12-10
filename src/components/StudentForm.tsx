@@ -3,47 +3,48 @@
 import { useActionState } from 'react';
 import { useForm } from '@conform-to/react';
 import { parseWithZod } from '@conform-to/zod/v4';
-import { ogrenciKaydet } from '@/lib/actions/student';
-import { ogrenciSemasi } from '@/lib/schemas';
-import { ANNE_BABA_DURUMLARI, type Ogrenci } from '@/lib/types';
+import { saveStudent } from '@/lib/actions/student';
+import { studentSchema } from '@/lib/schemas';
+import { PARENT_STATUSES, type Student } from '@/lib/types';
+import { PARENT_STATUS_LABELS } from '@/lib/labels';
 import { SubmitButton } from './SubmitButton';
 import { FieldError, TextField, StickyActionBar, ChipGroup, Card, TextArea } from './ui';
 
-export function StudentForm({ student, classrooms }: { student?: Ogrenci; classrooms: { id: number; ad: string }[] }) {
-  const [lastResult, action] = useActionState(ogrenciKaydet.bind(null, student?.id ?? null), undefined);
+export function StudentForm({ student, classrooms }: { student?: Student; classrooms: { id: number; name: string }[] }) {
+  const [lastResult, action] = useActionState(saveStudent.bind(null, student?.id ?? null), undefined);
   const [form, fields] = useForm({
     lastResult,
     defaultValue: {
-      okul_no: student?.okul_no ?? '',
-      ad: student?.ad ?? '',
-      soyad: student?.soyad ?? '',
-      tc: student?.tc ?? '',
-      okul: student?.okul ?? '',
-      sinif_id: student ? String(student.sinif_id) : classrooms.length === 1 ? String(classrooms[0].id) : '',
-      adres: student?.adres ?? '',
-      anne_baba_durumu: student?.anne_baba_durumu ?? '',
+      studentNumber: student?.studentNumber ?? '',
+      firstName: student?.firstName ?? '',
+      lastName: student?.lastName ?? '',
+      nationalId: student?.nationalId ?? '',
+      school: student?.school ?? '',
+      classroomId: student ? String(student.classroomId) : classrooms.length === 1 ? String(classrooms[0].id) : '',
+      address: student?.address ?? '',
+      parentStatus: student?.parentStatus ?? '',
     },
-    onValidate: ({ formData }) => parseWithZod(formData, { schema: ogrenciSemasi }),
+    onValidate: ({ formData }) => parseWithZod(formData, { schema: studentSchema }),
     shouldValidate: 'onBlur',
     shouldRevalidate: 'onInput',
   });
   return (
     <form id={form.id} action={action} onSubmit={form.onSubmit} className="space-y-4" noValidate>
       <Card className="space-y-4 p-4">
-        <TextField label="Öğrenci no" field={fields.okul_no} inputMode="numeric" maxLength={6} className="max-w-40" />
+        <TextField label="Öğrenci no" field={fields.studentNumber} inputMode="numeric" maxLength={6} className="max-w-40" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Ad" field={fields.ad} maxLength={50} />
-          <TextField label="Soyad" field={fields.soyad} maxLength={50} />
+          <TextField label="Ad" field={fields.firstName} maxLength={50} />
+          <TextField label="Soyad" field={fields.lastName} maxLength={50} />
         </div>
-        <TextField label="TC kimlik no" field={fields.tc} inputMode="numeric" maxLength={11} autoComplete="off" />
-        <TextField label="Gittiği okul" field={fields.okul} placeholder="örn. Atatürk Ortaokulu" maxLength={100} />
+        <TextField label="TC kimlik no" field={fields.nationalId} inputMode="numeric" maxLength={11} autoComplete="off" />
+        <TextField label="Gittiği okul" field={fields.school} placeholder="örn. Atatürk Ortaokulu" maxLength={100} />
       </Card>
       <Card className="space-y-4 p-4">
-        <ChipGroup label="Sınıf" field={fields.sinif_id} options={classrooms.map((s) => ({ label: s.ad, value: s.id }))} />
-        <ChipGroup label="Anne-baba durumu" field={fields.anne_baba_durumu} options={ANNE_BABA_DURUMLARI.map((x) => ({ label: x, value: x }))} />
+        <ChipGroup label="Sınıf" field={fields.classroomId} options={classrooms.map((s) => ({ label: s.name, value: s.id }))} />
+        <ChipGroup label="Anne-baba durumu" field={fields.parentStatus} options={PARENT_STATUSES.map((value) => ({ label: PARENT_STATUS_LABELS[value], value }))} />
         <TextArea
           label="Adres"
-          field={fields.adres}
+          field={fields.address}
           rows={3}
           maxLength={300}
           hint="Sonuna ilçe / il yazın (örn. Çankaya / Ankara). Listelerde yalnızca bu kısım görünür."
