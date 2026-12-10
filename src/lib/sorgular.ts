@@ -171,3 +171,82 @@ export function sinifVelileri(hedef: number[] | 'hepsi'): Alici[] {
 export function kullanicilar(): Kullanici[] {
   return hepsi<Kullanici>('SELECT id, ad, soyad, kullanici_adi, telefon, rol, aktif FROM kullanicilar ORDER BY aktif DESC, ad, soyad');
 }
+
+// ---------- Öğrenci durum paneli ----------
+
+export function donem(id: number): Donem | undefined {
+  return bir<Donem>('SELECT id, ad, baslangic, bitis, durum FROM donemler WHERE id = ?', id);
+}
+
+export interface OgrenciDurumuFiltre {
+  donemId: number;
+  sinifId?: number;
+  durum: 'aktif' | 'pasif' | 'hepsi';
+}
+
+export interface OgrenciDurumuSatiri {
+  id: number;
+  okul_no: string;
+  ad: string;
+  soyad: string;
+  aktif: number;
+  sinif_id: number;
+  sinif_adi: string;
+  g: number;
+  y: number;
+  gk: number;
+  i: number;
+  /** Dönem içindeki son 'Y' (gelmedi) tarihi. */
+  son_devamsizlik: string | null;
+  /** Son devamsızlık günü için başarılı bir veli bildirimi var mı (1/0); devamsızlık yoksa null. */
+  bildirildi: number | null;
+  veli_sayisi: number;
+}
+
+/**
+ * Bir dönemdeki öğrencilerin yoklama sayıları (tek sorgu, N+1 yok).
+ * - Döneme kayıtlı öğrenciler: sinif_kayitlari → siniflar.donem_id. Öğrenci başına tek satır; dönem içinde
+ *   sınıf değiştirdiyse gösterilen (ve sınıf filtresinde kullanılan) sınıf son kayıttır (açık kayıt, yoksa en son başlayan).
+ * - Sayılan yoklamalar: dönemin tarih aralığında ve öğrencinin bu dönemdeki kaydı bitmeden (bitiş yoksa açık uçlu).
+ *   Alt sınır kayıt başlangıcı değil dönem başlangıcıdır: geçiş adımı mevcut kayıtların başlangıcını geçiş günü
+ *   olarak yazdığı için eski yoklamalar aksi hâlde sayılmazdı. Yoklama sınıfa değil öğrenciye bağlı olduğundan
+ *   sınıf değişikliği gününde aynı yoklama iki kez sayılmaz.
+ */
+export function ogrenciDurumlari(f: OgrenciDurumuFiltre): OgrenciDurumuSatiri[] {
+  return hepsi<OgrenciDurumuSatiri>(
+    `WITH d AS (SELECT id, baslangic, bitis FROM donemler WHERE id = ?),
+     kayit AS (
+       SELECT sk.ogrenci_id, sk.sinif_id, s.ad AS sinif_adi,
+         MAX(COALESCE(sk.bitis, '9999-12-31')) OVER (PARTITION BY sk.ogrenci_id) AS kayit_bitis,
+         ROW_NUMBER() OVER (PARTITION BY sk.ogrenci_id ORDER BY sk.bitis IS NOT NULL, sk.baslangic DESC, sk.sinif_id DESC) AS sira
+       FROM sinif_kayitlari sk JOIN siniflar s ON s.id = sk.sinif_id JOIN d ON d.id = s.donem_id
+     ),
+     ogr AS (
+       SELECT k.ogrenci_id, k.sinif_id, k.sinif_adi, d.baslangic AS ilk, MIN(d.bitis, k.kayit_bitis) AS son
+       FROM kayit k CROSS JOIN d WHERE k.sira = 1
+     ),
+     say AS (
+       SELECT y.ogrenci_id,
+         SUM(y.durum = 'G') AS g, SUM(y.durum = 'Y') AS y, SUM(y.durum = 'GK') AS gk, SUM(y.durum = 'I') AS i,
+         MAX(CASE WHEN y.durum = 'Y' THEN y.tarih END) AS son_devamsizlik
+       FROM yoklamalar y JOIN ogr ON ogr.ogrenci_id = y.ogrenci_id AND y.tarih BETWEEN ogr.ilk AND ogr.son
+       GROUP BY y.ogrenci_id
+     )
+     SELECT o.id, o.okul_no, o.ad, o.soyad, o.aktif, ogr.sinif_id, ogr.sinif_adi,
+       COALESCE(say.g, 0) AS g, COALESCE(say.y, 0) AS y, COALESCE(say.gk, 0) AS gk, COALESCE(say.i, 0) AS i,
+       say.son_devamsizlik,
+       CASE WHEN say.son_devamsizlik IS NULL THEN NULL ELSE EXISTS (
+         SELECT 1 FROM bildirimler b WHERE b.ogrenci_id = o.id AND b.tur = 'devamsizlik'
+           AND b.ilgili_tarih = say.son_devamsizlik AND b.sonuc != 'hata'
+       ) END AS bildirildi,
+       (SELECT COUNT(*) FROM ogrenci_veli ov WHERE ov.ogrenci_id = o.id) AS veli_sayisi
+     FROM ogr JOIN ogrenciler o ON o.id = ogr.ogrenci_id LEFT JOIN say ON say.ogrenci_id = o.id
+     WHERE (? = 0 OR ogr.sinif_id = ?) AND (? = 'hepsi' OR o.aktif = (? = 'aktif'))
+     ORDER BY o.ad, o.soyad`,
+    f.donemId,
+    f.sinifId ?? 0,
+    f.sinifId ?? 0,
+    f.durum,
+    f.durum,
+  );
+}
