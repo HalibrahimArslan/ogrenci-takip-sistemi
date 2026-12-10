@@ -1,8 +1,10 @@
 // Ortak bileşenler: Ekran, Buton, Alan, Kart, Rozet, Satır, Hap seçici, Boş/Hata durumları.
 import { Ionicons } from '@expo/vector-icons';
-import { type ComponentProps, type ReactNode } from 'react';
+import { HeaderHeightContext } from 'expo-router/react-navigation';
+import { createContext, useCallback, useContext, useRef, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,7 +13,10 @@ import {
   Text,
   TextInput,
   View,
+  type HostInstance,
+  type ScrollViewInstance,
   type StyleProp,
+  type TextInputInstance,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
@@ -21,6 +26,9 @@ import { bosluk, kose, renk, yazi } from '../theme';
 export type IkonAdi = ComponentProps<typeof Ionicons>['name'];
 
 // ---------- Ekran iskeleti ----------
+
+/** Ekrandaki form alanlarının, odaklanınca klavyenin üstüne kaydırılması için. */
+const KaydirmaBaglami = createContext<((alan: TextInputInstance | null) => void) | null>(null);
 
 export function Ekran({
   children,
@@ -34,21 +42,56 @@ export function Ekran({
   ustBosluk?: boolean;
 }) {
   const ic = useSafeAreaInsets();
+  // Başlık (header) varsa yüksekliği; klavye hesabında düşülür. Başlıksız ekranlarda 0.
+  const baslikYuksekligi = useContext(HeaderHeightContext) ?? 0;
+  const kaydirma = useRef<ScrollViewInstance>(null);
+  const icerikRef = useRef<HostInstance>(null);
+
+  // Odaklanan alanı, klavye açıldıktan sonra görünür bölgeye kaydırır.
+  const alanaKaydir = useCallback((alan: TextInputInstance | null) => {
+    const kaydir = () => {
+      const kap = icerikRef.current;
+      if (!alan || !kap) return;
+      alan.measureLayout(
+        kap,
+        (_x: number, y: number) => kaydirma.current?.scrollTo({ y: Math.max(0, y - 96), animated: true }),
+        () => {},
+      );
+    };
+    if (Keyboard.isVisible()) {
+      setTimeout(kaydir, 50);
+      return;
+    }
+    const dinleyici = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => {
+      dinleyici.remove();
+      setTimeout(kaydir, Platform.OS === 'ios' ? 300 : 50);
+    });
+    setTimeout(() => dinleyici.remove(), 1500);
+  }, []);
+
   const icerik = kaydir ? (
     <ScrollView
-      contentContainerStyle={[s.ekranIcerik, ustBosluk && { paddingTop: ic.top + bosluk.l }]}
+      ref={kaydirma}
+      contentContainerStyle={ustBosluk ? { paddingTop: ic.top } : undefined}
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
     >
-      {children}
+      <View ref={icerikRef} style={s.ekranIcerik}>
+        {children}
+      </View>
     </ScrollView>
   ) : (
     <View style={{ flex: 1 }}>{children}</View>
   );
+  // Expo'da Android uygulamaları kenardan kenara (edge-to-edge) çalışır; pencere klavye için
+  // küçülmez. Bu yüzden iki platformda da "padding" kullanılır.
   return (
-    <KeyboardAvoidingView style={s.ekran} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-      {icerik}
-      {altBar ? <View style={[s.altBar, { paddingBottom: Math.max(ic.bottom, bosluk.m) }]}>{altBar}</View> : null}
-    </KeyboardAvoidingView>
+    <KaydirmaBaglami.Provider value={alanaKaydir}>
+      <KeyboardAvoidingView style={s.ekran} behavior="padding" keyboardVerticalOffset={baslikYuksekligi}>
+        {icerik}
+        {altBar ? <View style={[s.altBar, { paddingBottom: Math.max(ic.bottom, bosluk.m) }]}>{altBar}</View> : null}
+      </KeyboardAvoidingView>
+    </KaydirmaBaglami.Provider>
   );
 }
 
@@ -128,16 +171,23 @@ export function Alan({
   style,
   ...props
 }: TextInputProps & { etiket: string; hata?: string | null; yardim?: string; cokSatir?: boolean }) {
+  const ref = useRef<TextInputInstance>(null);
+  const alanaKaydir = useContext(KaydirmaBaglami);
   return (
     <View style={s.alanKap}>
       <Text style={[yazi.label, { color: renk.text }]}>{etiket}</Text>
       <TextInput
+        ref={ref}
         placeholderTextColor="#9CA3AF"
         multiline={cokSatir}
         textAlignVertical={cokSatir ? 'top' : 'center'}
         accessibilityLabel={etiket}
         style={[s.alan, cokSatir && s.alanCok, !!hata && { borderColor: renk.danger, borderWidth: 2 }, style]}
         {...props}
+        onFocus={(e) => {
+          alanaKaydir?.(ref.current);
+          props.onFocus?.(e);
+        }}
       />
       {hata ? (
         <View style={s.satirOrta}>

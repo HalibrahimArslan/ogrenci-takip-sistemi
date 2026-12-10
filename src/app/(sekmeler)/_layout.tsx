@@ -26,6 +26,7 @@ export default function SekmeDuzeni() {
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
         headerTitleStyle: { color: renk.text, fontWeight: '600' },
         sceneStyle: { backgroundColor: renk.background },
+        tabBarHideOnKeyboard: true,
       }}
     >
       <Tabs.Screen name="index" options={{ title: yonetici ? 'Panel' : 'Bugün', tabBarIcon: ikon('home-outline') }} />
