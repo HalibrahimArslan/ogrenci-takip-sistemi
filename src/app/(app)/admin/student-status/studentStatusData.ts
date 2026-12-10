@@ -1,6 +1,6 @@
 // Öğrenci durum paneli: filtreleri çözme, devam oranı, süzme ve sıralama. Sayfa ve CSV aynı mantığı kullanır.
 import 'server-only';
-import { aktifDonem, donem, ogrenciDurumlari, siniflar, type Donem, type OgrenciDurumuSatiri } from '@/lib/sorgular';
+import { aktifDonem, donem, ogrenciDurumlari, siniflar, type Donem, type OgrenciDurumuSatiri } from '@/lib/queries';
 
 export type Esik = '' | '5' | '10' | 'oran90';
 export type Siralama = 'ad' | 'sinif' | 'oran' | 'gelmedi';

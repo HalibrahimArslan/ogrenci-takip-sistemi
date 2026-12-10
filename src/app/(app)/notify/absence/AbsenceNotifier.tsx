@@ -4,10 +4,10 @@ import { useActionState, useState } from 'react';
 import { SubmitButton } from '@/components/SubmitButton';
 import { SmsButton } from '@/components/SmsButton';
 import { StickyActionBar, Notice, Card, TextArea, Badge } from '@/components/ui';
-import { devamsizWhatsapp } from '@/lib/eylemler/bildirim';
-import { telefonBicim } from '@/lib/dogrulama';
+import { devamsizWhatsapp } from '@/lib/actions/notification';
+import { telefonBicim } from '@/lib/validation';
 import { DEVAMSIZLIK_SABLONU, sablonDoldur, smsOzet } from '@/lib/sms';
-import { kisaTarih } from '@/lib/tarih';
+import { kisaTarih } from '@/lib/date';
 
 type Veli = { id: number; ad: string; yakinlik: string; telefon: string; alir: boolean };
 type Ogr = { id: number; ad: string; son: string | null; kanal: string | null; veliler: Veli[] };

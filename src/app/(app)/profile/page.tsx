@@ -1,15 +1,15 @@
 import { PasswordForm } from '@/components/PasswordForm';
 import { Section, Icon, Card, PageHeader } from '@/components/ui';
-import { cikisYap } from '@/lib/eylemler/oturum';
-import { kullaniciGerekli } from '@/lib/oturum';
+import { cikisYap } from '@/lib/actions/session';
+import { kullaniciGerekli } from '@/lib/session';
 
 export const metadata = { title: 'Profil' };
 
 export default async function ProfilePage() {
   const k = await kullaniciGerekli();
   return (
-    <div className="max-w-2xl">
-      <PageHeader title="Profil" backHref={k.rol === 'yonetici' ? '/kurum' : undefined} />
+    <div className="max-w-3xl">
+      <PageHeader title="Profil" backHref={k.rol === 'yonetici' ? '/admin' : undefined} />
       <Card className="flex items-center gap-3 p-4">
         <span className="inline-flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary">
           <Icon name="user" className="size-6" />

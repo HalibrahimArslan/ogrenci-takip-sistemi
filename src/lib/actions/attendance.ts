@@ -3,14 +3,15 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { calistir, islem } from '../db';
-import { kullaniciGerekli } from '../oturum';
-import { sinifaYetkili, sinifOgrencileri } from '../sorgular';
-import { bugun, gecerliTarih, gunEkle } from '../tarih';
-import { DURUMLAR, type Durum, type FormDurumu } from '../tipler';
+import { kullaniciGerekli } from '../session';
+import { aktifSinifMi, sinifaYetkili, sinifOgrencileri } from '../queries';
+import { bugun, gecerliTarih, gunEkle } from '../date';
+import { DURUMLAR, type Durum, type FormDurumu } from '../types';
 
 export async function yoklamaKaydet(sinifId: number, tarih: string, _: FormDurumu, f: FormData): Promise<FormDurumu> {
   const k = await kullaniciGerekli();
   if (!sinifaYetkili(k, sinifId)) return { mesaj: 'Bu sınıfın yoklamasını yalnızca sınıf öğretmeni veya yönetici alabilir.' };
+  if (!aktifSinifMi(sinifId)) return { mesaj: 'Arşivdeki dönemin sınıflarına yoklama girilemez.' };
   const enEski = k.rol === 'yonetici' ? gunEkle(bugun(), -30) : bugun();
   if (!gecerliTarih(tarih) || tarih > bugun() || tarih < enEski) return { mesaj: 'Bu tarih için yoklama alınamaz.' };
 
@@ -31,6 +32,6 @@ export async function yoklamaKaydet(sinifId: number, tarih: string, _: FormDurum
   });
   revalidatePath('/', 'layout');
   // Gelmeyen varsa doğrudan veli bildirimi ekranına geçilir.
-  if (gelmeyen > 0) redirect(`/bildirim/devamsiz?sinif=${sinifId}&tarih=${tarih}&yeni=1`);
+  if (gelmeyen > 0) redirect(`/notify/absence?sinif=${sinifId}&tarih=${tarih}&yeni=1`);
   redirect('/?yoklama=kaydedildi');
 }

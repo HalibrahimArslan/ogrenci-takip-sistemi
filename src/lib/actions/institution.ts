@@ -3,10 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { bir, calistir } from '../db';
-import { adHatasi, sadeceRakam, telefonHatasi } from '../dogrulama';
-import { sifreHash, yoneticiGerekli } from '../oturum';
-import { aktifDonem, aktifSinifMi } from '../sorgular';
-import { formDegerleri, type FormDurumu, type Rol } from '../tipler';
+import { adHatasi, sadeceRakam, telefonHatasi } from '../validation';
+import { sifreHash, yoneticiGerekli } from '../session';
+import { aktifDonem, aktifSinifMi } from '../queries';
+import { formDegerleri, type FormDurumu, type Rol } from '../types';
 
 const metin = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 
@@ -22,18 +22,18 @@ export async function sinifKaydet(id: number | null, _: FormDurumu, f: FormData)
   if (id) calistir('UPDATE siniflar SET ad = ?, sinif_ogretmeni_id = ? WHERE id = ?', ad, ogretmen, id);
   else calistir('INSERT INTO siniflar (donem_id, ad, sinif_ogretmeni_id) VALUES (?, ?, ?)', donem.id, ad, ogretmen);
   revalidatePath('/', 'layout');
-  redirect('/kurum/siniflar');
+  redirect('/admin/classes');
 }
 
 export async function sinifSil(id: number) {
   await yoneticiGerekli();
-  if (!aktifSinifMi(id)) redirect('/kurum/siniflar');
+  if (!aktifSinifMi(id)) redirect('/admin/classes');
   const n = bir<{ n: number }>('SELECT COUNT(*) AS n FROM sinif_kayitlari WHERE sinif_id = ?', id)?.n ?? 0;
   const d = bir<{ n: number }>('SELECT COUNT(*) AS n FROM ders_kayitlari WHERE sinif_id = ?', id)?.n ?? 0;
-  if (n || d) redirect(`/kurum/siniflar?duzenle=${id}&hata=${n ? 'ogrenci' : 'ders'}`);
+  if (n || d) redirect(`/admin/classes?duzenle=${id}&hata=${n ? 'ogrenci' : 'ders'}`);
   calistir('DELETE FROM siniflar WHERE id = ?', id);
   revalidatePath('/', 'layout');
-  redirect('/kurum/siniflar');
+  redirect('/admin/classes');
 }
 
 const ORNEK_DERSLER = ['Türkçe', 'Matematik', 'Fen Bilimleri', 'Sosyal Bilgiler', 'İngilizce', 'Fizik', 'Kimya', 'Biyoloji', 'Tarih', 'Coğrafya', 'Edebiyat', 'Geometri'];
@@ -98,7 +98,7 @@ export async function kullaniciKaydet(id: number | null, _: FormDurumu, f: FormD
     );
   }
   revalidatePath('/', 'layout');
-  redirect('/kurum/ogretmenler');
+  redirect('/admin/teachers');
 }
 
 export async function kurumAdiKaydet(_: FormDurumu, f: FormData): Promise<FormDurumu> {

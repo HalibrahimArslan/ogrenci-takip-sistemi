@@ -2,8 +2,8 @@ import { ConfirmButton } from '@/components/ConfirmButton';
 import { SubjectForm } from '@/components/SubjectForm';
 import { Section, EmptyState, Card, PageHeader, ListRow } from '@/components/ui';
 import { hepsi } from '@/lib/db';
-import { dersTanimSil, ornekDersleriEkle } from '@/lib/eylemler/kurum';
-import { yoneticiGerekli } from '@/lib/oturum';
+import { dersTanimSil, ornekDersleriEkle } from '@/lib/actions/institution';
+import { yoneticiGerekli } from '@/lib/session';
 
 export const metadata = { title: 'Dersler' };
 
@@ -13,8 +13,8 @@ export default async function SubjectsPage() {
     'SELECT d.id, d.ad, (SELECT COUNT(*) FROM ders_kayitlari k WHERE k.ders_id = d.id) AS kayit FROM dersler d ORDER BY d.ad',
   );
   return (
-    <div className="max-w-2xl">
-      <PageHeader title="Dersler" subtitle="Ders kaydında seçilen ders listesi" backHref="/kurum" />
+    <div>
+      <PageHeader title="Dersler" subtitle="Ders kaydında seçilen ders listesi" backHref="/admin" />
       <Card className="p-4">
         <SubjectForm />
       </Card>

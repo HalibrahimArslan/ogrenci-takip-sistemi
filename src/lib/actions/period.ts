@@ -3,10 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { calistir, hepsi, islem } from '../db';
-import { yoneticiGerekli } from '../oturum';
-import { aktifDonem } from '../sorgular';
-import { bugun, gecerliTarih } from '../tarih';
-import { formDegerleri, type FormDurumu } from '../tipler';
+import { yoneticiGerekli } from '../session';
+import { aktifDonem } from '../queries';
+import { bugun, gecerliTarih } from '../date';
+import { formDegerleri, type FormDurumu } from '../types';
 
 const metin = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 
@@ -94,6 +94,6 @@ export async function yeniDonemeGec(_: FormDurumu, f: FormData): Promise<FormDur
     }
   });
   revalidatePath('/', 'layout');
-  redirect('/kurum/donemler?gecis=tamam');
+  redirect('/admin/periods?gecis=tamam');
 }
 

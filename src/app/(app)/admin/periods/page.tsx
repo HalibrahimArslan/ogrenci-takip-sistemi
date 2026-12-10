@@ -1,25 +1,25 @@
 import Link from 'next/link';
 import { PeriodForm } from '@/components/PeriodForm';
 import { Badge, Card, Icon, ListRow, Notice, PageHeader, Section } from '@/components/ui';
-import { yoneticiGerekli } from '@/lib/oturum';
-import { aktifDonem, donemler } from '@/lib/sorgular';
-import { kisaTarih } from '@/lib/tarih';
+import { yoneticiGerekli } from '@/lib/session';
+import { aktifDonem, donemler } from '@/lib/queries';
+import { kisaTarih } from '@/lib/date';
 
 export const metadata = { title: 'Dönemler' };
 
-export default async function PeriodsPage({ searchParams }: PageProps<'/kurum/donemler'>) {
+export default async function PeriodsPage({ searchParams }: PageProps<'/admin/periods'>) {
   await yoneticiGerekli();
   const sp = await searchParams;
   const aktif = aktifDonem();
   const liste = donemler();
   return (
-    <div className="max-w-4xl">
+    <div>
       <PageHeader
         title="Dönemler"
         subtitle="Sınıflar, yoklama, ders kayıtları ve duyurular aktif döneme bağlıdır."
-        backHref="/kurum"
+        backHref="/admin"
         trailing={
-          <Link href="/kurum/donemler/yeni" className="btn-primary">
+          <Link href="/admin/periods/yeni" className="btn-primary">
             <Icon name="plus" /> <span className="hidden sm:inline">Yeni döneme geç</span>
           </Link>
         }
@@ -42,7 +42,7 @@ export default async function PeriodsPage({ searchParams }: PageProps<'/kurum/do
             {liste.map((d) => (
               <ListRow
                 key={d.id}
-                href={`/kurum/donemler/${d.id}`}
+                href={`/admin/periods/${d.id}`}
                 title={d.ad}
                 subtitle={`${kisaTarih(d.baslangic)} – ${kisaTarih(d.bitis)} · ${d.sinif_sayisi} sınıf · ${d.ogrenci_sayisi} öğrenci`}
                 trailing={d.durum === 'aktif' ? <Badge tone="success">Aktif</Badge> : <Badge>Arşiv</Badge>}

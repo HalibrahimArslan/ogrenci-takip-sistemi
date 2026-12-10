@@ -1,8 +1,8 @@
 'use client';
 
 import { useActionState } from 'react';
-import { ogrenciKaydet } from '@/lib/eylemler/ogrenci';
-import { ANNE_BABA_DURUMLARI, type Ogrenci } from '@/lib/tipler';
+import { ogrenciKaydet } from '@/lib/actions/student';
+import { ANNE_BABA_DURUMLARI, type Ogrenci } from '@/lib/types';
 import { SubmitButton } from './SubmitButton';
 import { TextField, StickyActionBar, ChipGroup, Card, TextArea } from './ui';
 

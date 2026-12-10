@@ -1,15 +1,15 @@
 import { notFound } from 'next/navigation';
 import { Notice, EmptyState, PageHeader } from '@/components/ui';
 import { bir, hepsi } from '@/lib/db';
-import { kullaniciGerekli, kurumAdi } from '@/lib/oturum';
-import { ogrenciVelileri, sinifaYetkili } from '@/lib/sorgular';
-import { bugun, gecerliTarih, kisaTarih } from '@/lib/tarih';
+import { kullaniciGerekli, kurumAdi } from '@/lib/session';
+import { ogrenciVelileri, sinifaYetkili } from '@/lib/queries';
+import { bugun, gecerliTarih, kisaTarih } from '@/lib/date';
 import { whatsappAcik } from '@/lib/whatsapp';
 import { AbsenceNotifier } from './AbsenceNotifier';
 
 export const metadata = { title: 'Velilere bildirim' };
 
-export default async function AbsenceNotificationPage({ searchParams }: PageProps<'/bildirim/devamsiz'>) {
+export default async function AbsenceNotificationPage({ searchParams }: PageProps<'/notify/absence'>) {
   const k = await kullaniciGerekli();
   const sp = await searchParams;
   const sinifId = Number(sp.sinif);

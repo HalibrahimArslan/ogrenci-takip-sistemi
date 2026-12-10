@@ -69,7 +69,6 @@ Devamsızlık metni:
 | kurum_ayarlari | kurum_adi | Tek satır |
 | kullanicilar | ad, soyad, kullanici_adi (benzersiz), telefon, sifre_hash, rol (yonetici / ogretmen), aktif | Şifre scrypt + tuz |
 | oturumlar | token, kullanici_id, bitis | Çerezdeki oturum |
-| siniflar | ad (benzersiz, örn. 7-A), sinif_ogretmeni_id | |
 | ogrenciler | sinif_id, okul_no, ad, soyad, tc (benzersiz), okul, adres, anne_baba_durumu, aktif | `okul` = öğrencinin gittiği okul; `okul_no` arayüzde "Öğrenci no" |
 | veliler | ad, soyad, telefon (benzersiz), sms_alsin | |
 | ogrenci_veli | ogrenci_id, veli_id, yakinlik | Çoka-çok |
@@ -79,8 +78,17 @@ Devamsızlık metni:
 | duyurular | yazar_id, baslik, icerik, tum_kurum, olusturma | |
 | duyuru_siniflari | duyuru_id, sinif_id | |
 | bildirimler | gonderen_id, veli_id, ogrenci_id, duyuru_id, telefon, metin, tur (devamsizlik / duyuru / odev), kanal (whatsapp / sms), ilgili_tarih, sonuc, hata | Her gönderim veya açılan SMS |
+| donemler | ad, baslangic, bitis, durum (aktif / arsiv), olusturma | Aynı anda tek aktif dönem vardır; arşiv dönemler salt okunurdur |
+| siniflar | donem_id, ad, sinif_ogretmeni_id, kopya_kaynagi_id | Sınıf bir döneme aittir; ad dönem içinde benzersizdir. Yeni döneme geçerken sınıflar kopyalanabilir |
+| sinif_kayitlari | ogrenci_id, sinif_id, baslangic, bitis, ayrilma_nedeni | Öğrencinin dönem sınıfını ve geçmiş sınıf kayıtlarını tutar; `aktarildi`, `ayrildi` veya `sinif_degisti` olabilir |
 
-Şema sürümü `PRAGMA user_version` ile tutulur; geçişler `src/lib/db.ts` içindeki `GOCLER` listesindedir.
+**Dönem** adı ve başlangıç/bitiş tarihleri olan çalışma aralığıdır (ör. “2026-2027” veya “Yaz Kursu 2027”). Günlük ekranlar etkin dönemin sınıflarını kullanır. Bir dönemdeki sınıflar, yoklamalar, ders kayıtları ve duyurular dönemle ilişkilidir; yoklama ve ders kaydı sınıf üzerinden döneme bağlanır.
+
+**Arşiv**, tamamlanmış dönemin geçmiş kayıtlarının görüntülenebildiği salt okunur durumdur. Arşivde sınıf, yoklama, ders kaydı veya duyuru değiştirilemez. Yeni döneme geçişte eski dönem arşivlenir ve yeni dönem etkinleştirilir.
+
+**Sınıf kaydı**, öğrencinin belirli bir dönemde hangi sınıfta bulunduğunu ve kaydın ne zaman başladığını/bittiğini gösterir. Öğrenci kişi bilgileri ve velileri dönemden bağımsızdır; sınıf kayıtları dönemler arasındaki sınıf geçmişini korur. Aktif dönemdeki sınıf hızlı erişim için `ogrenciler.sinif_id` alanında da tutulur.
+
+Şema sürümü `PRAGMA user_version` ile tutulur; geçişler `src/lib/db.ts` içindeki `GOCLER` listesindedir. Eski kurulumdaki kayıtlar “Mevcut dönem” adlı aktif döneme bağlanır.
 
 ## KVKK
 

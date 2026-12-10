@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState } from 'react';
 import { Card, FieldError, Notice, Section, StickyActionBar, TextField } from '@/components/ui';
-import { yeniDonemeGec } from '@/lib/eylemler/donem';
+import { yeniDonemeGec } from '@/lib/actions/period';
 
 type Classroom = { id: number; name: string; teacher: string | null; suggestedName: string };
 type Student = { id: number; name: string; classroomId: number; number: string };

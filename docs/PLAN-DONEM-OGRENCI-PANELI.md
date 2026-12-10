@@ -50,12 +50,12 @@ duyurular     + donem_id
 
 ## 4. Ekranlar
 
-1. **Kurum → Dönemler** (`/kurum/donemler`): dönem listesi (aktif rozeti, tarih aralığı, sınıf ve öğrenci sayısı),
+1. **Kurum → Dönemler** (`/admin/periods`): dönem listesi (aktif rozeti, tarih aralığı, sınıf ve öğrenci sayısı),
    aktif dönemin adını/tarihlerini düzenleme, "Yeni döneme geç" düğmesi, arşiv dönemine tıklayınca özet.
-2. **Yeni döneme geçiş sihirbazı** (`/kurum/donemler/yeni`): tek sayfada üç adım; onaydan önce özet
+2. **Yeni döneme geçiş sihirbazı** (`/admin/periods/new`): tek sayfada üç adım; onaydan önce özet
    ("3 sınıf kopyalanacak, 42 öğrenci aktarılacak, 2 öğrenci ayrılıyor") ve yedek uyarısı.
-3. **Arşiv dönem görünümü** (`/kurum/donemler/[id]`): sınıflar, öğrenci sayıları, devam oranları, salt okunur.
-4. **Öğrenci durum paneli** (yönetici, `/kurum/ogrenci-durumu`):
+3. **Arşiv dönem görünümü** (`/admin/periods/[id]`): sınıflar, öğrenci sayıları, devam oranları, salt okunur.
+4. **Öğrenci durum paneli** (yönetici, `/admin/student-status`):
    - Filtreler: dönem (varsayılan aktif), sınıf, durum (aktif/pasif), devamsızlık eşiği (ör. 5+ gün, devam < %90), arama.
    - Tablo: öğrenci, sınıf, G / Y / GK / İ sayıları, **devam oranı**, son devamsızlık tarihi,
      bildirim durumu (son devamsızlıkta veliye ulaşıldı mı), velisi var mı. Sütun başlığına tıklayarak sıralama.

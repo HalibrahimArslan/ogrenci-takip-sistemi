@@ -1,17 +1,17 @@
 import Link from 'next/link';
 import { Notice, EmptyState, Card, Badge, PageHeader } from '@/components/ui';
 import { hepsi } from '@/lib/db';
-import { telefonBicim } from '@/lib/dogrulama';
-import { yoneticiGerekli } from '@/lib/oturum';
+import { telefonBicim } from '@/lib/validation';
+import { yoneticiGerekli } from '@/lib/session';
 import { sonucMetni } from '@/lib/sms';
-import { tarihSaat } from '@/lib/tarih';
+import { tarihSaat } from '@/lib/date';
 
 export const metadata = { title: 'Bildirim geçmişi' };
 
 const TURLER = { devamsizlik: 'Devamsızlık', duyuru: 'Duyuru', odev: 'Ödev' } as const;
 type Tur = keyof typeof TURLER;
 
-export default async function NotificationHistoryPage({ searchParams }: PageProps<'/kurum/bildirimler'>) {
+export default async function NotificationHistoryPage({ searchParams }: PageProps<'/admin/notifications'>) {
   await yoneticiGerekli();
   const sp = await searchParams;
   const tur = (Object.keys(TURLER) as Tur[]).find((t) => t === sp.tur);
@@ -24,8 +24,8 @@ export default async function NotificationHistoryPage({ searchParams }: PageProp
     ...(tur ? [tur] : []),
   );
   return (
-    <div className="max-w-4xl">
-      <PageHeader title="Bildirim geçmişi" subtitle="Son 300 kayıt" backHref="/kurum" />
+    <div>
+      <PageHeader title="Bildirim geçmişi" subtitle="Son 300 kayıt" backHref="/admin" />
       <div className="mb-3">
         <Notice>SMS bağlantısıyla açılan mesajların iletildiği doğrulanamaz. WhatsApp kayıtları Meta&apos;nın kabul yanıtını gösterir.</Notice>
       </div>

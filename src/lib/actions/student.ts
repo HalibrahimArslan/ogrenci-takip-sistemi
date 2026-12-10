@@ -3,10 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { bir, calistir, islem } from '../db';
-import { adHatasi, sadeceRakam, tcHatasi, telefonHatasi } from '../dogrulama';
-import { yoneticiGerekli } from '../oturum';
-import { aktifSinifMi } from '../sorgular';
-import { ANNE_BABA_DURUMLARI, YAKINLIKLAR, formDegerleri, type FormDurumu } from '../tipler';
+import { adHatasi, sadeceRakam, tcHatasi, telefonHatasi } from '../validation';
+import { yoneticiGerekli } from '../session';
+import { aktifSinifMi } from '../queries';
+import { ANNE_BABA_DURUMLARI, YAKINLIKLAR, formDegerleri, type FormDurumu } from '../types';
 
 const metin = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 
@@ -53,7 +53,7 @@ export async function ogrenciKaydet(id: number | null, _: FormDurumu, f: FormDat
       }
     });
     revalidatePath('/', 'layout');
-    redirect(`/ogrenciler/${id}`);
+    redirect(`/students/${id}`);
   }
   const r = islem(() => {
     const yeni = calistir(
@@ -65,7 +65,7 @@ export async function ogrenciKaydet(id: number | null, _: FormDurumu, f: FormDat
   });
   revalidatePath('/', 'layout');
   // Yeni öğrenciden sonra veli eklemeye geçilir.
-  redirect(`/ogrenciler/${r.id}/veli?yeni=1`);
+  redirect(`/students/${r.id}/veli?yeni=1`);
 }
 
 export async function ogrenciAktiflik(id: number) {
@@ -109,7 +109,7 @@ export async function veliKaydet(ogrenciId: number, veliId: number | null, _: Fo
     });
   }
   revalidatePath('/', 'layout');
-  redirect(`/ogrenciler/${ogrenciId}`);
+  redirect(`/students/${ogrenciId}`);
 }
 
 export async function veliKaldir(ogrenciId: number, veliId: number) {

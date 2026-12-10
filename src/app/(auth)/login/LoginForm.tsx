@@ -3,7 +3,7 @@
 import { useActionState, useState } from 'react';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TextField, Notice } from '@/components/ui';
-import { girisYap } from '@/lib/eylemler/oturum';
+import { girisYap } from '@/lib/actions/session';
 
 export function LoginForm() {
   const [d, eylem] = useActionState(girisYap, {});

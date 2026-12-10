@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { sinifKaydet } from '@/lib/eylemler/kurum';
+import { sinifKaydet } from '@/lib/actions/institution';
 import { SubmitButton } from './SubmitButton';
 import { ChipGroup, TextField } from './ui';
 

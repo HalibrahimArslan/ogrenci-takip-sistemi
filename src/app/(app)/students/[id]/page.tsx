@@ -4,15 +4,15 @@ import { MaskedValue } from '@/components/MaskedValue';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { Section, Icon, Card, Badge, PageHeader, ListRow } from '@/components/ui';
 import { hepsi } from '@/lib/db';
-import { maskeAdres, maskeTc, telefonBicim } from '@/lib/dogrulama';
-import { ogrenciAktiflik, veliKaldir } from '@/lib/eylemler/ogrenci';
-import { kullaniciGerekli } from '@/lib/oturum';
-import { devamsizlikSayilari, ogrenci, ogrenciVelileri, sinifaYetkili } from '@/lib/sorgular';
+import { maskeAdres, maskeTc, telefonBicim } from '@/lib/validation';
+import { ogrenciAktiflik, veliKaldir } from '@/lib/actions/student';
+import { kullaniciGerekli } from '@/lib/session';
+import { devamsizlikSayilari, ogrenci, ogrenciVelileri, sinifaYetkili } from '@/lib/queries';
 import { uluslararasi } from '@/lib/sms';
-import { kisaTarih } from '@/lib/tarih';
-import { DURUMLAR, DURUM_BILGI, type Durum } from '@/lib/tipler';
+import { kisaTarih } from '@/lib/date';
+import { DURUMLAR, DURUM_BILGI, type Durum } from '@/lib/types';
 
-export default async function StudentDetailPage({ params }: PageProps<'/ogrenciler/[id]'>) {
+export default async function StudentDetailPage({ params }: PageProps<'/students/[id]'>) {
   const k = await kullaniciGerekli();
   const o = ogrenci(Number((await params).id));
   // Yönetici her öğrenciyi (arşivdekiler dahil) görür; öğretmen yalnızca aktif dönemdeki kendi sınıfını.
@@ -35,10 +35,10 @@ export default async function StudentDetailPage({ params }: PageProps<'/ogrencil
             {o.sinif_adi} · Öğrenci no {o.okul_no} {!o.aktif ? <Badge tone="danger">Pasif</Badge> : null}
           </span>
         }
-        backHref="/ogrenciler"
+        backHref="/students"
         trailing={
           yonetici ? (
-            <Link href={`/ogrenciler/${o.id}/duzenle`} className="btn-text">
+            <Link href={`/students/${o.id}/duzenle`} className="btn-text">
               Düzenle
             </Link>
           ) : undefined
@@ -76,7 +76,7 @@ export default async function StudentDetailPage({ params }: PageProps<'/ogrencil
         title="Veliler"
         trailing={
           yonetici ? (
-            <Link href={`/ogrenciler/${o.id}/veli`} className="btn-text">
+            <Link href={`/students/${o.id}/veli`} className="btn-text">
               + Veli ekle
             </Link>
           ) : undefined
@@ -89,7 +89,7 @@ export default async function StudentDetailPage({ params }: PageProps<'/ogrencil
           {veliler.map((v) => (
             <ListRow
               key={v.id}
-              href={yonetici ? `/ogrenciler/${o.id}/veli?veli=${v.id}` : undefined}
+              href={yonetici ? `/students/${o.id}/veli?veli=${v.id}` : undefined}
               title={`${v.ad} ${v.soyad} · ${v.yakinlik}`}
               subtitle={`${telefonBicim(v.telefon)} · ${v.sms_alsin ? 'Bildirim alır' : 'Bildirim almaz'}`}
               trailing={

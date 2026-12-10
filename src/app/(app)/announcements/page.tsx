@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { EmptyState, Icon, Card, PageHeader, ListRow } from '@/components/ui';
 import { hepsi } from '@/lib/db';
-import { kullaniciGerekli } from '@/lib/oturum';
-import { aktifDonem } from '@/lib/sorgular';
-import { tarihSaat } from '@/lib/tarih';
+import { kullaniciGerekli } from '@/lib/session';
+import { aktifDonem } from '@/lib/queries';
+import { tarihSaat } from '@/lib/date';
 
 export const metadata = { title: 'Duyurular' };
 
@@ -21,25 +21,25 @@ export default async function AnnouncementsPage() {
     ...(yonetici ? [] : [k.id]),
   );
   return (
-    <div className="max-w-4xl">
+    <div>
       <PageHeader
         title="Duyurular"
         trailing={
-          <Link href="/duyurular/yeni" className="btn-primary">
+          <Link href="/announcements/new" className="btn-primary">
             <Icon name="plus" /> <span className="hidden sm:inline">Yeni duyuru</span>
           </Link>
         }
       />
       {liste.length === 0 ? (
         <Card>
-          <EmptyState message="Henüz duyuru yok." icon="megaphone" action={{ label: 'İlk duyuruyu oluştur', href: '/duyurular/yeni' }} />
+          <EmptyState message="Henüz duyuru yok." icon="megaphone" action={{ label: 'İlk duyuruyu oluştur', href: '/announcements/new' }} />
         </Card>
       ) : (
         <Card className="overflow-hidden">
           {liste.map((d) => (
             <ListRow
               key={d.id}
-              href={`/bildirim/toplu?duyuru=${d.id}`}
+              href={`/notify/bulk?duyuru=${d.id}`}
               title={d.baslik}
               subtitle={[d.hedef ?? '—', tarihSaat(d.olusturma), `${d.gonderim} bildirim`, yonetici ? d.yazar : null].filter(Boolean).join(' · ')}
             />

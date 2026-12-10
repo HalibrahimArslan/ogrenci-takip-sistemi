@@ -2,16 +2,16 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Notice, EmptyState, Icon, PageHeader } from '@/components/ui';
 import { bir } from '@/lib/db';
-import { kullaniciGerekli } from '@/lib/oturum';
-import { aktifSinifMi, sinifaYetkili, sinifOgrencileri, yoklama } from '@/lib/sorgular';
-import { bugun, gecerliTarih, gunEkle, tarihSaat, uzunTarih } from '@/lib/tarih';
+import { kullaniciGerekli } from '@/lib/session';
+import { aktifSinifMi, sinifaYetkili, sinifOgrencileri, yoklama } from '@/lib/queries';
+import { bugun, gecerliTarih, gunEkle, tarihSaat, uzunTarih } from '@/lib/date';
 import { AttendanceForm } from './AttendanceForm';
 
 export const metadata = { title: 'Yoklama' };
 
-export default async function AttendancePage({ params, searchParams }: PageProps<'/yoklama/[sinifId]'>) {
+export default async function AttendancePage({ params, searchParams }: PageProps<'/attendance/[classId]'>) {
   const k = await kullaniciGerekli();
-  const sinifId = Number((await params).sinifId);
+  const sinifId = Number((await params).classId);
   const sinif = bir<{ ad: string }>('SELECT ad FROM siniflar WHERE id = ?', sinifId);
   if (!sinif) notFound();
 
@@ -28,7 +28,7 @@ export default async function AttendancePage({ params, searchParams }: PageProps
   const yetkili = sinifaYetkili(k, sinifId);
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-3xl">
       <PageHeader title={`${sinif.ad} · Yoklama`} backHref="/" />
       <div className="mb-3 flex items-center justify-between rounded-card bg-white px-1 py-1 shadow-[0_1px_3px_rgba(17,24,39,0.08)]">
         {yonetici && tarih > enEski ? (

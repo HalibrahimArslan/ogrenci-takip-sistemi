@@ -2,14 +2,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, Card, EmptyState, Notice, PageHeader, Section } from '@/components/ui';
 import { bir, hepsi } from '@/lib/db';
-import { yoneticiGerekli } from '@/lib/oturum';
-import type { Donem } from '@/lib/sorgular';
-import { kisaTarih } from '@/lib/tarih';
+import { yoneticiGerekli } from '@/lib/session';
+import type { Donem } from '@/lib/queries';
+import { kisaTarih } from '@/lib/date';
 
 export const metadata = { title: 'Dönem' };
 
 /** Read-only summary of a period: classes, enrolled students, attendance rate and lesson count. */
-export default async function PeriodDetailPage({ params }: PageProps<'/kurum/donemler/[id]'>) {
+export default async function PeriodDetailPage({ params }: PageProps<'/admin/periods/[id]'>) {
   await yoneticiGerekli();
   const donem = bir<Donem>('SELECT id, ad, baslangic, bitis, durum FROM donemler WHERE id = ?', Number((await params).id));
   if (!donem) notFound();
@@ -27,7 +27,7 @@ export default async function PeriodDetailPage({ params }: PageProps<'/kurum/don
     donem.baslangic, donem.bitis, donem.baslangic, donem.bitis, donem.id,
   );
   return (
-    <div className="max-w-4xl">
+    <div>
       <PageHeader
         title={donem.ad}
         subtitle={
@@ -36,9 +36,9 @@ export default async function PeriodDetailPage({ params }: PageProps<'/kurum/don
             {donem.durum === 'aktif' ? <Badge tone="success">Aktif</Badge> : <Badge>Arşiv</Badge>}
           </span>
         }
-        backHref="/kurum/donemler"
+        backHref="/admin/periods"
         trailing={
-          <Link href={`/kurum/ogrenci-durumu?donem=${donem.id}&durum=hepsi`} className="btn-secondary">
+          <Link href={`/admin/student-status?donem=${donem.id}&durum=hepsi`} className="btn-secondary">
             Öğrenci durumu
           </Link>
         }

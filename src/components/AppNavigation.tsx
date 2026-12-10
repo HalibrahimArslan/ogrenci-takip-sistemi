@@ -10,41 +10,60 @@ function isActive(path: string, href: string) {
   return href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
 }
 
-/** Sidebar on desktop, bottom tab bar on phones. */
-export function AppNavigation({ items, institutionName, userName }: { items: NavItem[]; institutionName: string; userName: string }) {
+/** Top bar on tablet and desktop, bottom tab bar on phones. */
+export function AppNavigation({
+  items,
+  institutionName,
+  periodName,
+  userName,
+}: {
+  items: NavItem[];
+  institutionName: string;
+  /** Name of the active period, shown under the institution name. */
+  periodName: string;
+  userName: string;
+}) {
   const path = usePathname();
   return (
     <>
-      {/* Tablet: narrow icon rail. Desktop (lg): full sidebar with institution and user. */}
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-20 flex-col border-r border-gray-200 bg-white md:flex lg:w-64">
-        <div className="flex items-center justify-center gap-3 px-3 py-5 lg:justify-start lg:px-5">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white" title={institutionName}>
-            <Icon name="graduationCap" className="size-6" />
-          </span>
-          <div className="hidden min-w-0 lg:block">
-            <div className="truncate font-semibold">{institutionName}</div>
-            <div className="truncate text-xs text-muted">{userName}</div>
+      {/* Tablet: logo and menu. Desktop (lg): institution, period and user name too. */}
+      <header className="sticky top-0 z-20 hidden border-b border-line bg-white md:block">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-8 xl:px-10">
+          <Link href="/" className="flex min-w-0 shrink-0 items-center gap-3 rounded-field" aria-label={`${institutionName} ana sayfa`}>
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
+              <Icon name="graduationCap" className="size-5" />
+            </span>
+            <span className="hidden min-w-0 max-w-52 lg:block">
+              <span className="block truncate text-[15px]/5 font-semibold text-ink">{institutionName}</span>
+              <span className="block truncate text-xs text-muted">Dönem: {periodName}</span>
+            </span>
+          </Link>
+
+          <nav aria-label="Ana menü" className="flex h-full min-w-0 flex-1 items-stretch justify-center gap-1">
+            {items.map((item) => {
+              const active = isActive(path, item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`-mb-px flex items-center gap-2 border-b-2 px-3 text-[15px] font-medium whitespace-nowrap transition-colors ${
+                    active ? 'border-primary text-primary' : 'border-transparent text-gray-700 hover:border-line hover:text-ink'
+                  }`}
+                >
+                  <Icon name={item.icon} className="size-5 shrink-0" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="hidden max-w-48 shrink-0 items-center gap-2 text-sm text-muted lg:flex">
+            <Icon name="user" className="size-4 shrink-0" />
+            <span className="truncate">{userName}</span>
           </div>
         </div>
-        <nav aria-label="Ana menü" className="flex flex-col gap-1 px-2 lg:px-3">
-          {items.map((item) => {
-            const active = isActive(path, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-field px-1 text-[11px] font-semibold lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-[15px] lg:font-medium ${
-                  active ? 'bg-primary-soft text-primary' : 'text-gray-700 hover:bg-surface-muted'
-                }`}
-              >
-                <Icon name={item.icon} className="size-6 lg:size-5" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-      </aside>
+      </header>
 
       <nav
         aria-label="Ana menü"

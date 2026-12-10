@@ -3,7 +3,7 @@ import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { bir, calistir } from './db';
-import type { Kullanici } from './tipler';
+import type { Kullanici } from './types';
 
 const CEREZ = 'oturum';
 const SURE_GUN = 30;
@@ -62,9 +62,9 @@ export async function mevcutKullanici(): Promise<Kullanici | null> {
 
 /** Korumalı sayfa ve eylemler için: oturum yoksa girişe, kurum kurulmamışsa kuruluma yönlendirir. */
 export async function kullaniciGerekli(): Promise<Kullanici> {
-  if (!kurumAdi()) redirect('/kurulum');
+  if (!kurumAdi()) redirect('/setup');
   const k = await mevcutKullanici();
-  if (!k) redirect('/giris');
+  if (!k) redirect('/login');
   return k;
 }
 

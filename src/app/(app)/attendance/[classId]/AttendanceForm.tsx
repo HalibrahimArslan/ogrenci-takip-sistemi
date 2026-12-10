@@ -3,8 +3,8 @@
 import { useActionState, useState } from 'react';
 import { SubmitButton } from '@/components/SubmitButton';
 import { StickyActionBar, Notice, Card } from '@/components/ui';
-import { yoklamaKaydet } from '@/lib/eylemler/yoklama';
-import { DURUMLAR, DURUM_BILGI, type Durum } from '@/lib/tipler';
+import { yoklamaKaydet } from '@/lib/actions/attendance';
+import { DURUMLAR, DURUM_BILGI, type Durum } from '@/lib/types';
 
 const RENK: Record<Durum, string> = {
   G: 'has-checked:bg-present',

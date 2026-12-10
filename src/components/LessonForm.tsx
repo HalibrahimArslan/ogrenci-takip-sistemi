@@ -1,8 +1,8 @@
 'use client';
 
 import { useActionState } from 'react';
-import { dersKaydet } from '@/lib/eylemler/ders';
-import type { DersKaydi } from '@/lib/tipler';
+import { dersKaydet } from '@/lib/actions/lesson';
+import type { DersKaydi } from '@/lib/types';
 import { SubmitButton } from './SubmitButton';
 import { TextField, StickyActionBar, Notice, ChipGroup, Card, TextArea } from './ui';
 

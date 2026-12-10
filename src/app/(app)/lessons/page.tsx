@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { EmptyState, Icon, Card, PageHeader, ListRow } from '@/components/ui';
-import { kullaniciGerekli } from '@/lib/oturum';
-import { dersKayitlari, siniflar } from '@/lib/sorgular';
-import { kisaTarih, uzunTarih } from '@/lib/tarih';
-import type { DersKaydi } from '@/lib/tipler';
+import { kullaniciGerekli } from '@/lib/session';
+import { dersKayitlari, siniflar } from '@/lib/queries';
+import { kisaTarih, uzunTarih } from '@/lib/date';
+import type { DersKaydi } from '@/lib/types';
 
 export const metadata = { title: 'Dersler' };
 
-export default async function LessonsPage({ searchParams }: PageProps<'/dersler'>) {
+export default async function LessonsPage({ searchParams }: PageProps<'/lessons'>) {
   const k = await kullaniciGerekli();
   const yonetici = k.rol === 'yonetici';
   const sinif = Number((await searchParams).sinif) || 0;
@@ -22,7 +22,7 @@ export default async function LessonsPage({ searchParams }: PageProps<'/dersler'
         title="Dersler"
         subtitle="İşlenen konu ve ödev kayıtları"
         trailing={
-          <Link href="/dersler/yeni" className="btn-primary">
+          <Link href="/lessons/new" className="btn-primary">
             <Icon name="plus" /> <span className="hidden sm:inline">Ders kaydı</span>
           </Link>
         }
@@ -42,7 +42,7 @@ export default async function LessonsPage({ searchParams }: PageProps<'/dersler'
       ) : null}
       {liste.length === 0 ? (
         <Card>
-          <EmptyState message="Henüz ders kaydı yok. Derste işlenen konuyu ve ödevi buradan girebilirsiniz." icon="book" action={{ label: 'Ders kaydı ekle', href: '/dersler/yeni' }} />
+          <EmptyState message="Henüz ders kaydı yok. Derste işlenen konuyu ve ödevi buradan girebilirsiniz." icon="book" action={{ label: 'Ders kaydı ekle', href: '/lessons/new' }} />
         </Card>
       ) : (
         <>
@@ -66,7 +66,7 @@ export default async function LessonsPage({ searchParams }: PageProps<'/dersler'
                   <td className="px-4 py-3 whitespace-nowrap text-muted tabular-nums">{kisaTarih(d.tarih)}</td>
                   <td className="px-4 py-3 text-muted tabular-nums">{d.ders_saati}.</td>
                   <td className="px-4 py-3 font-medium">
-                    <Link href={`/dersler/${d.id}`} className="after:absolute after:inset-0">
+                    <Link href={`/lessons/${d.id}`} className="after:absolute after:inset-0">
                       {d.ders_adi}
                     </Link>
                   </td>
@@ -90,7 +90,7 @@ export default async function LessonsPage({ searchParams }: PageProps<'/dersler'
               {kayitlar.map((d) => (
                 <ListRow
                   key={d.id}
-                  href={`/dersler/${d.id}`}
+                  href={`/lessons/${d.id}`}
                   title={`${d.ders_saati}. ders · ${d.ders_adi} · ${d.sinif_adi}`}
                   subtitle={[d.konu, d.odev ? `Ödev: ${d.odev}` : null, yonetici ? d.ogretmen_adi : null].filter(Boolean).join(' · ')}
                 />

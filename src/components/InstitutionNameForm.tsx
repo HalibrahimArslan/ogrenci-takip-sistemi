@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { kurumAdiKaydet } from '@/lib/eylemler/kurum';
+import { kurumAdiKaydet } from '@/lib/actions/institution';
 import { SubmitButton } from './SubmitButton';
 import { Notice, TextField } from './ui';
 

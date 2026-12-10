@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { donemGuncelle } from '@/lib/eylemler/donem';
+import { donemGuncelle } from '@/lib/actions/period';
 import { SubmitButton } from './SubmitButton';
 import { Notice, TextField } from './ui';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition, type ReactNode } from 'react';
-import { smsAcildiKaydet } from '@/lib/eylemler/bildirim';
+import { smsAcildiKaydet } from '@/lib/actions/notification';
 import { smsBaglantisi } from '@/lib/sms';
 
 export type SmsRecipient = { guardianId: number; phone: string };

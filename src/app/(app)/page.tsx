@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { Notice, Section, EmptyState, Card, Badge, ListRow } from '@/components/ui';
-import { kullaniciGerekli, kurumAdi } from '@/lib/oturum';
-import { dersKayitlari, gelmeyenler, gunOzeti, yetkiliSiniflar, type SinifOzeti } from '@/lib/sorgular';
-import { bugun, selamla, uzunTarih } from '@/lib/tarih';
+import { kullaniciGerekli, kurumAdi } from '@/lib/session';
+import { aktifDonem, dersKayitlari, gelmeyenler, gunOzeti, yetkiliSiniflar, type SinifOzeti } from '@/lib/queries';
+import { bugun, selamla, uzunTarih } from '@/lib/date';
 
 export default async function HomePage() {
   const k = await kullaniciGerekli();
@@ -18,7 +18,9 @@ export default async function HomePage() {
   return (
     <>
       <div className="mb-4 md:mb-6">
-        <p className="text-sm text-muted">{uzunTarih(tarih)}</p>
+        <p className="text-sm text-muted">
+          {uzunTarih(tarih)} · {aktifDonem().ad}
+        </p>
         <h1 className="text-2xl/8 font-bold md:text-[1.75rem]/9">{yonetici ? kurumAdi() : `${selamla()}, ${k.ad}`}</h1>
       </div>
 
@@ -38,7 +40,7 @@ export default async function HomePage() {
         <Card>
           <EmptyState
             message={yonetici ? 'Henüz sınıf eklenmedi.' : 'Size atanmış sınıf yok. Kurum yöneticinize başvurun.'}
-            action={yonetici ? { label: 'Sınıf ekle', href: '/kurum/siniflar' } : undefined}
+            action={yonetici ? { label: 'Sınıf ekle', href: '/admin/classes' } : undefined}
           />
         </Card>
       ) : yonetici ? (
@@ -48,7 +50,7 @@ export default async function HomePage() {
             {ozet.map((o) => (
               <ListRow
                 key={o.sinif.id}
-                href={`/yoklama/${o.sinif.id}?tarih=${tarih}`}
+                href={`/attendance/${o.sinif.id}?tarih=${tarih}`}
                 title={o.sinif.ad}
                 subtitle={`${o.sinif.ogretmen_adi ?? 'Sınıf öğretmeni yok'} · ${o.sinif.ogrenci_sayisi} öğrenci`}
                 trailing={<AttendanceBadge summary={o} />}
@@ -65,11 +67,11 @@ export default async function HomePage() {
                 <AttendanceBadge summary={o} />
               </div>
               <p className="text-sm text-muted">{o.sinif.ogrenci_sayisi} öğrenci · Sınıf öğretmenisiniz</p>
-              <Link href={`/yoklama/${o.sinif.id}?tarih=${tarih}`} className={o.alindi ? 'btn-secondary' : 'btn-primary'}>
+              <Link href={`/attendance/${o.sinif.id}?tarih=${tarih}`} className={o.alindi ? 'btn-secondary' : 'btn-primary'}>
                 {o.alindi ? 'Yoklamayı düzenle' : 'Yoklama al'}
               </Link>
               {o.bildirimBekleyen > 0 ? (
-                <Link href={`/bildirim/devamsiz?sinif=${o.sinif.id}&tarih=${tarih}`} className="btn-text">
+                <Link href={`/notify/absence?sinif=${o.sinif.id}&tarih=${tarih}`} className="btn-text">
                   {o.bildirimBekleyen} öğrencinin velisine bildirim gönder
                 </Link>
               ) : null}
@@ -86,14 +88,14 @@ export default async function HomePage() {
           {yoklar.map((g) => (
             <ListRow
               key={g.id}
-              href={`/ogrenciler/${g.id}`}
+              href={`/students/${g.id}`}
               title={`${g.ad} ${g.soyad}`}
               subtitle={g.sinif_adi}
               trailing={
                 g.bildirim > 0 ? (
                   <Badge tone="success">Bildirildi</Badge>
                 ) : (
-                  <Link href={`/bildirim/devamsiz?sinif=${g.sinif_id}&tarih=${tarih}`}>
+                  <Link href={`/notify/absence?sinif=${g.sinif_id}&tarih=${tarih}`}>
                     <Badge tone="warning">Bildirim bekliyor</Badge>
                   </Link>
                 )
@@ -109,7 +111,7 @@ export default async function HomePage() {
       <Section
         title={yonetici ? 'Bugün girilen dersler' : 'Bugünkü ders kayıtlarım'}
         trailing={
-          <Link href="/dersler/yeni" className="btn-text">
+          <Link href="/lessons/new" className="btn-text">
             + Ders kaydı
           </Link>
         }
@@ -119,7 +121,7 @@ export default async function HomePage() {
       ) : (
         <Card className="overflow-hidden">
           {dersler.map((d) => (
-            <ListRow key={d.id} href={`/dersler/${d.id}`} title={`${d.ders_adi} · ${d.sinif_adi}`} subtitle={`${d.ders_saati}. ders · ${d.konu}`} />
+            <ListRow key={d.id} href={`/lessons/${d.id}`} title={`${d.ders_adi} · ${d.sinif_adi}`} subtitle={`${d.ders_saati}. ders · ${d.konu}`} />
           ))}
         </Card>
       )}

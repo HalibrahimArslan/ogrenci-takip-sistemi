@@ -4,7 +4,7 @@ import { useActionState, useState } from 'react';
 import { SubmitButton } from '@/components/SubmitButton';
 import { SmsButton } from '@/components/SmsButton';
 import { StickyActionBar, Notice, Card, Badge } from '@/components/ui';
-import { topluWhatsapp } from '@/lib/eylemler/bildirim';
+import { topluWhatsapp } from '@/lib/actions/notification';
 
 const PARTI = 15;
 type Alici = { veliId: number; ad: string; telefon: string };

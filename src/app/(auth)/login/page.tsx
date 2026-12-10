@@ -1,13 +1,13 @@
 import { redirect } from 'next/navigation';
 import { Icon } from '@/components/ui';
-import { kurumAdi, mevcutKullanici } from '@/lib/oturum';
+import { kurumAdi, mevcutKullanici } from '@/lib/session';
 import { LoginForm } from './LoginForm';
 
 export const metadata = { title: 'Giriş' };
 
 export default async function LoginPage() {
   const kurum = kurumAdi();
-  if (!kurum) redirect('/kurulum');
+  if (!kurum) redirect('/setup');
   if (await mevcutKullanici()) redirect('/');
   return (
     <>

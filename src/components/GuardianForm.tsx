@@ -1,9 +1,9 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { telefonBicim } from '@/lib/dogrulama';
-import { veliKaydet } from '@/lib/eylemler/ogrenci';
-import { YAKINLIKLAR, type Veli } from '@/lib/tipler';
+import { telefonBicim } from '@/lib/validation';
+import { veliKaydet } from '@/lib/actions/student';
+import { YAKINLIKLAR, type Veli } from '@/lib/types';
 import { SubmitButton } from './SubmitButton';
 import { TextField, StickyActionBar, Notice, ChipGroup, Card } from './ui';
 

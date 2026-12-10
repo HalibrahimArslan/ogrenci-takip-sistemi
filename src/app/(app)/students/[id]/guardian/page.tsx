@@ -1,20 +1,20 @@
 import { notFound } from 'next/navigation';
 import { GuardianForm } from '@/components/GuardianForm';
 import { Notice, PageHeader } from '@/components/ui';
-import { yoneticiGerekli } from '@/lib/oturum';
-import { ogrenci, ogrenciVelileri } from '@/lib/sorgular';
+import { yoneticiGerekli } from '@/lib/session';
+import { ogrenci, ogrenciVelileri } from '@/lib/queries';
 
 export const metadata = { title: 'Veli' };
 
-export default async function GuardianPage({ params, searchParams }: PageProps<'/ogrenciler/[id]/veli'>) {
+export default async function GuardianPage({ params, searchParams }: PageProps<'/students/[id]/guardian'>) {
   await yoneticiGerekli();
   const o = ogrenci(Number((await params).id));
   if (!o) notFound();
   const sp = await searchParams;
   const veli = sp.veli ? ogrenciVelileri(o.id).find((v) => v.id === Number(sp.veli)) : undefined;
   return (
-    <div className="max-w-2xl">
-      <PageHeader title={veli ? 'Veliyi düzenle' : 'Veli ekle'} subtitle={`${o.ad} ${o.soyad}`} backHref={`/ogrenciler/${o.id}`} />
+    <div className="max-w-3xl">
+      <PageHeader title={veli ? 'Veliyi düzenle' : 'Veli ekle'} subtitle={`${o.ad} ${o.soyad}`} backHref={`/students/${o.id}`} />
       {sp.yeni ? (
         <div className="mb-3">
           <Notice tone="success">Öğrenci kaydedildi. Şimdi velisini ekleyebilirsiniz.</Notice>

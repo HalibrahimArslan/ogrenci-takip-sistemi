@@ -1,6 +1,6 @@
 import 'server-only';
 import { bir, hepsi } from './db';
-import type { DersKaydi, Durum, Kullanici, Ogrenci, Sinif, Veli } from './tipler';
+import type { DersKaydi, Durum, Kullanici, Ogrenci, Sinif, Veli } from './types';
 
 const yer = (n: number) => Array.from({ length: n }, () => '?').join(',') || 'NULL';
 

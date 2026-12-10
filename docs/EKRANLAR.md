@@ -57,24 +57,25 @@ Yoklama durumları yalnızca renkle değil harfle de ayrılır (G, Y, GK, İ).
 
 ## Akış
 
-- Açılış: kurum yoksa → **Kurulum** (`/kurulum`); oturum yoksa → **Giriş** (`/giris`); varsa role göre menü.
+- Açılış: kurum yoksa → **Kurulum** (`/setup`); oturum yoksa → **Giriş** (`/login`); varsa role göre menü.
 - Öğretmen menüsü: **Bugün · Öğrenciler · Dersler · Duyurular · Profil**
 - Yönetici menüsü: **Panel · Öğrenciler · Dersler · Duyurular · Kurum**
-- Yoklama (`/yoklama/[sinifId]`) → gelmeyen varsa Velilere bildirim (`/bildirim/devamsiz`)
-- Öğrenciler (`/ogrenciler`) → Öğrenci detayı (`/ogrenciler/[id]`) → Öğrenci formu (`/duzenle`) / Veli formu (`/veli`)
-- Duyurular (`/duyurular`) → Yeni duyuru → Toplu bildirim (`/bildirim/toplu?duyuru=`)
+- Masaüstü kenar menüsünde kurum adının altında aktif dönem adı görünür. Ana sayfadaki tarih satırında da aktif dönem adı yer alır.
+- Yoklama (`/attendance/[classId]`) → gelmeyen varsa Velilere bildirim (`/notify/absence`)
+- Öğrenciler (`/students`) → Öğrenci detayı (`/students/[id]`) → Öğrenci formu (`/students/[id]/edit`) / Veli formu (`/students/[id]/guardian`)
+- Duyurular (`/announcements`) → Yeni duyuru → Toplu bildirim (`/notify/bulk?duyuru=`)
 
 ## Ortak ekranlar
 
-### Kurulum (`/kurulum`, `SetupForm`)
+### Kurulum (`/setup`, `SetupForm`)
 Kurum adı (örn. Başarı Dershanesi) + yönetici ad, soyad, kullanıcı adı (3–30, küçük harf / rakam / nokta), şifre (en az 8) ve tekrarı.
 Bilgi: "Tüm veriler yalnızca bu telefonda saklanır."
 
-### Giriş (`/giris`, `LoginForm`)
+### Giriş (`/login`, `LoginForm`)
 Kurum adı, kullanıcı adı, şifre (göster/gizle), "Giriş yap", "Şifremi unuttum" (→ "Şifrenizi kurum yöneticiniz sıfırlayabilir.").
 Hatalar: "Kullanıcı adı veya şifre hatalı." · 5 hatada "Çok fazla deneme. 5 dakika sonra tekrar deneyin."
 
-### Profil / Kurum (`/profil`, `/kurum`)
+### Profil / Kurum (`/profile`, `/admin`)
 Kullanıcı kartı, (yönetici) Kurum yönetimi bağlantıları, Şifre değiştir, Çıkış yap, sürüm.
 
 ## Öğretmen ekranları
@@ -85,7 +86,7 @@ Kullanıcı kartı, (yönetici) Kurum yönetimi bağlantıları, Şifre değişt
 - Bugün gelmeyenler (rozet: Bildirildi / Bildirim bekliyor), bugünkü ders kayıtları + "+ Ders kaydı".
 - Boş: "Size atanmış sınıf yok. Kurum yöneticinize başvurun."
 
-### Yoklama al (`/yoklama/[sinifId]`, `AttendanceForm`)
+### Yoklama al (`/attendance/[classId]`, `AttendanceForm`)
 - Başlık "7-A · Yoklama", tarih (öğretmende yalnızca bugün; yönetici son 30 gün içinde ‹ › ile gezer).
 - Özet şeridi: "N öğrenci · G · Y · GK · İ" + "Tümü geldi".
 - Liste (öğrenci no sırasıyla): no, ad soyad, sağda 4 bölmeli G / Y / GK / İ düğmesi (her biri 44x44). "Gelmedi" satırı kırmızı zemin.
@@ -93,18 +94,18 @@ Kullanıcı kartı, (yönetici) Kurum yönetimi bağlantıları, Şifre değişt
 - Alt bar: "Yoklamayı kaydet". Gelmeyen varsa doğrudan Velilere bildirim ekranına geçer.
 - Yetkisizse: "Bu sınıfın yoklamasını yalnızca sınıf öğretmeni veya yönetici alabilir."
 
-### Velilere bildirim (`/bildirim/devamsiz`, `AbsenceNotifier`)
+### Velilere bildirim (`/notify/absence`, `AbsenceNotifier`)
 - Yalnızca "Gelmedi" öğrenciler; her öğrenci kartında velileri ve onay kutuları (bildirim istemeyen veli soluk ve işaretsiz).
 - Rozet: Bildirilmedi / WhatsApp ✓ / SMS açıldı ✓ / Gönderilemedi. Velisi yoksa "Kayıtlı veli telefonu yok, bu öğrenci atlanır."
 - **WhatsApp ayarlıysa:** alt çubukta "WhatsApp ile gönder (N veli)"; sonuç ve hatalar sayfada listelenir.
 - **Ayarlı değilse:** düzenlenebilir mesaj + SMS sayacı + örnek mesaj; her öğrenci kartında "SMS uygulamasını aç (N veli)".
 
-### Dersler ve ders kaydı (`/dersler`, `/dersler/yeni`, `/dersler/[id]`, `LessonForm`)
+### Dersler ve ders kaydı (`/lessons`, `/lessons/new`, `/lessons/[id]`, `LessonForm`)
 - Liste tarihe göre gruplu: "3. ders · Matematik · 7-A", alt satır konu ve ödev.
 - Form: tarih, sınıf, ders, ders saati (1–8), "İşlenen konu" (zorunlu, ≤120), açıklama (≤1000), ödev (≤500), "Geçen dersin konusu: …".
 - "Ödev varsa kaydettikten sonra velilere bildir" işaretliyse toplu bildirim ekranı açılır; kayıt ekranında "Ödevi bildir" bağlantısı da vardır.
 
-### Duyurular (`/duyurular`, `/duyurular/yeni`, `/bildirim/toplu`, `AnnouncementForm`, `BulkNotifier`)
+### Duyurular (`/announcements`, `/announcements/new`, `/notify/bulk`, `AnnouncementForm`, `BulkNotifier`)
 - Liste: başlık, hedef ("7-A" / "Tüm kurum"), tarih, "N bildirim".
 - Yeni duyuru: başlık (≤80, mesaja eklenmez), mesaj + sayaç ("2 SMS olarak gidecek" uyarısı), Kime (hap seçim), "Alıcı: N veli".
 - Onaydan sonra toplu bildirim: WhatsApp ayarlıysa tek tuşla herkese; değilse "Parti 1/4 · 15 alıcı" halinde SMS uygulaması.
@@ -112,19 +113,19 @@ Kullanıcı kartı, (yönetici) Kurum yönetimi bağlantıları, Şifre değişt
 ## Yönetici ekranları
 
 ### Panel (`/`, yönetici)
-Kurum adı + tarih; üç sayaç (Bugün devamsız, Yoklaması alınmadı, Bildirim bekleyen); sınıfların yoklama listesi (→ Yoklama); bugün gelmeyenler (→ Öğrenci detayı); bugün girilen dersler.
+Kurum adı + tarih ve aktif dönem adı; üç sayaç (Bugün devamsız, Yoklaması alınmadı, Bildirim bekleyen); sınıfların yoklama listesi (→ Yoklama); bugün gelmeyenler (→ Öğrenci detayı); bugün girilen dersler.
 "Tüm sınıfların yoklaması alındı." bilgisi.
 
-### Öğrenciler (`/ogrenciler`)
+### Öğrenciler (`/students`)
 "Öğrenci ekle", arama (ad, soyad, öğrenci no, TC son 4 hane), sınıf ve aktif / pasif filtresi.
 Satır: ad soyad, alt satır sınıf · öğrenci no · maskeli TC.
 
-### Öğrenci detayı (`/ogrenciler/[id]`)
+### Öğrenci detayı (`/students/[id]`)
 Başlıkta "Düzenle"; TC (maskeli, "Göster" 10 sn açık kalır), gittiği okul, anne-baba durumu, adres (ilçe / il, "Göster");
 veliler (Ara, SMS, kaldır; satıra dokununca düzenle), "+ Veli ekle"; devamsızlık sayıları ve son kayıtlar; "Öğrenciyi pasife al".
 Öğretmen görünümünde TC, adres ve aile durumu yoktur.
 
-### Öğrenci formu (`/ogrenciler/yeni`, `/ogrenciler/[id]/duzenle`, `StudentForm`)
+### Öğrenci formu (`/students/new`, `/students/[id]/edit`, `StudentForm`)
 
 | Alan | Kural | Hata metni |
 | --- | --- | --- |
@@ -140,16 +141,28 @@ TC algoritması: 1, 3, 5, 7, 9. hanelerin toplamının 7 katından 2, 4, 6, 8. h
 kalan 10. haneyi verir. İlk 10 hanenin toplamının 10'a bölümünden kalan 11. haneyi verir.
 Yeni öğrenci kaydedilince "Veli eklemek ister misiniz?" → Veli formu.
 
-### Veli formu (`/ogrenciler/[id]/veli`, `GuardianForm`)
+### Veli formu (`/students/[id]/guardian`, `GuardianForm`)
 Ad, soyad, cep telefonu (05XX XXX XX XX, "Geçerli bir cep telefonu girin."), yakınlık, "Bildirim alsın" anahtarı.
 Numara kayıtlıysa: "Bu numara [Ad] adına kayıtlı. Bu veliyi öğrenciye bağlamak ister misiniz?"
 
-### Kurum yönetimi (`/kurum/*`)
+### Kurum yönetimi (`/admin/*`)
 - **Sınıflar:** ad (benzersiz) + sınıf öğretmeni; öğrencisi olan sınıf silinemez.
 - **Öğretmenler:** ad, soyad, kullanıcı adı, telefon, şifre, rol, aktif.
 - **Dersler:** ekle / sil; "Örnek dersleri ekle" ile hazır liste.
 - **Bildirim geçmişi:** tür filtresi; kanal (WhatsApp / SMS) ve sonuç; satıra dokununca metin ve hata.
 - **Kurum ayarları:** kurum adı (mesaj sonuna eklenir), WhatsApp bağlantı durumu, KVKK uyarısı.
+
+### Dönemler (`/admin/periods`)
+Aktif dönemin adı ve başlangıç/bitiş tarihleri düzenlenir. Tüm dönemler listesinde durum rozeti (Aktif / Arşiv), tarih aralığı, sınıf ve öğrenci sayısı görünür. “Yeni döneme geç” sihirbazını açar. Arşiv dönemine dokununca dönem özeti açılır.
+
+### Arşiv dönem görünümü (`/admin/periods/[id]`)
+Dönem adı, tarih aralığı ve Arşiv rozeti; sınıflar, öğretmen, öğrenci ve ayrılan sayıları, devam özeti ve ders kayıtları. Arşiv kayıtları salt okunurdur; yoklama, ders kaydı, sınıf veya duyuru değiştirilemez. Öğrenci durumu bağlantısı seçili dönemi açar.
+
+### Yeni döneme geçiş sihirbazı (`/admin/periods/new`)
+Tek sayfada dört bölüm: yeni dönem adı ve tarihleri; kopyalanacak sınıflar ve düzenlenebilir yeni adları (öğretmen korunur); aktarılacak veya ayrılacak öğrenciler; işlem özeti. Özet, kopyalanacak sınıf, aktarılacak öğrenci ve pasife alınacak öğrenci sayılarını gösterir. Onay kutusu ve yedek uyarısı vardır. Onaydan sonra mevcut dönem arşivlenir, yeni dönem etkinleşir; seçilmeyen sınıflardaki ve ayrılan olarak işaretlenen öğrenciler pasife alınır. İşlem geri alınamaz.
+
+### Öğrenci durum paneli (`/admin/student-status`, yönetici)
+Dönem (varsayılan aktif), sınıf, öğrenci durumu (aktif/pasif/tümü), devamsızlık eşiği ve ad/soyad/öğrenci no filtreleri URL'de tutulur. Özet kartları öğrenci sayısını, ortalama devam oranını, 10+ gün devamsızları ve velisi olmayanları gösterir. Sıralanabilir tabloda öğrenciye, sınıfa, G/Y/GK/İ sayılarına, devam oranına, son devamsızlık tarihine, bildirim ve veli durumuna yer verilir; satır öğrenci detayına gider. Filtreli liste CSV olarak indirilir. Telefonda tablo yerine öğrenci kartları görünür.
 
 ## İş kuralları
 

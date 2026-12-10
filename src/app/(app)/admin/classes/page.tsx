@@ -1,13 +1,13 @@
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { ClassroomForm } from '@/components/ClassroomForm';
 import { Notice, Section, EmptyState, Card, PageHeader, ListRow } from '@/components/ui';
-import { sinifSil } from '@/lib/eylemler/kurum';
-import { yoneticiGerekli } from '@/lib/oturum';
-import { kullanicilar, siniflar } from '@/lib/sorgular';
+import { sinifSil } from '@/lib/actions/institution';
+import { yoneticiGerekli } from '@/lib/session';
+import { kullanicilar, siniflar } from '@/lib/queries';
 
 export const metadata = { title: 'Sınıflar' };
 
-export default async function ClassroomsPage({ searchParams }: PageProps<'/kurum/siniflar'>) {
+export default async function ClassroomsPage({ searchParams }: PageProps<'/admin/classes'>) {
   await yoneticiGerekli();
   const sp = await searchParams;
   const liste = siniflar();
@@ -17,7 +17,7 @@ export default async function ClassroomsPage({ searchParams }: PageProps<'/kurum
     .map((k) => ({ id: k.id, ad: `${k.ad} ${k.soyad}` }));
   return (
     <>
-      <PageHeader title="Sınıflar" backHref="/kurum" />
+      <PageHeader title="Sınıflar" backHref="/admin" />
       <div className="lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-x-8">
       <Card className="p-4 lg:sticky lg:top-8 lg:p-5">
         <h2 className="mb-3 text-lg font-semibold">{duzenlenen ? `${duzenlenen.ad} sınıfını düzenle` : 'Yeni sınıf'}</h2>
@@ -29,7 +29,7 @@ export default async function ClassroomsPage({ searchParams }: PageProps<'/kurum
         <ClassroomForm key={duzenlenen?.id ?? 'yeni'} classroom={duzenlenen} teachers={ogretmenler} />
         {duzenlenen ? (
           <div className="mt-3 flex gap-2">
-            <a href="/kurum/siniflar" className="btn-secondary">
+            <a href="/admin/classes" className="btn-secondary">
               Vazgeç
             </a>
             <ConfirmButton action={sinifSil.bind(null, duzenlenen.id)} question={`${duzenlenen.ad} silinsin mi?`}>
@@ -45,7 +45,7 @@ export default async function ClassroomsPage({ searchParams }: PageProps<'/kurum
       ) : (
         <Card className="overflow-hidden">
           {liste.map((s) => (
-            <ListRow key={s.id} href={`/kurum/siniflar?duzenle=${s.id}`} title={s.ad} subtitle={`${s.ogretmen_adi ?? 'Sınıf öğretmeni yok'} · ${s.ogrenci_sayisi} öğrenci`} />
+            <ListRow key={s.id} href={`/admin/classes?duzenle=${s.id}`} title={s.ad} subtitle={`${s.ogretmen_adi ?? 'Sınıf öğretmeni yok'} · ${s.ogrenci_sayisi} öğrenci`} />
           ))}
         </Card>
       )}

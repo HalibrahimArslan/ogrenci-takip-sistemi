@@ -17,10 +17,10 @@ This project mixes two languages on purpose. **Code that describes UI building b
 | Icon names, tone/variant values | English | `<Icon name="chevronLeft" />`, `tone="danger"`, `variant="btn-secondary"` |
 | Design tokens and Tailwind utilities (`src/app/globals.css`) | English | `text-absent`, `bg-present-soft`, `card`, `field`, `chip` |
 | Visible text, `aria-label`, page `metadata.title` | Turkish | `"Yoklamayı kaydet"`, `aria-label="Geri"` |
-| Route segments (URL paths) | Turkish, lowercase | `app/(uygulama)/ogrenciler/[id]/veli` → `/ogrenciler/12/veli` |
+| Route segments (URL paths), source file and folder names | English, lowercase for URL segments | `app/(app)/students/[id]/guardian` → `/students/12/guardian` |
 | Database tables/columns, server actions and `src/lib` data layer | Turkish (existing domain code) | `ogrenciler.okul_no`, `yoklamaKaydet()` |
 
-Do not translate URL segments or database names: they are user-facing or persisted. When a component calls a Turkish server action or reads a Turkish row type, map at the boundary instead of leaking Turkish names into props (see `SmsButton`, which takes `recipients: { guardianId, phone }[]` and maps them to the action's `{ veliId, telefon }`).
+Keep URL segments and source file/folder names in English. Keep database names and code identifiers (functions, variables, and types) in Turkish. When a component calls a Turkish server action or reads a Turkish row type, map at the boundary instead of leaking Turkish names into props (see `SmsButton`, which takes `recipients: { guardianId, phone }[]` and maps them to the action's `{ veliId, telefon }`).
 
 ## Domain glossary
 
@@ -55,7 +55,7 @@ Use these English terms consistently; never mix synonyms.
 ## Where components live
 
 - Shared across routes → `src/components/`.
-- Used by one route only → next to that route's `page.tsx` (`app/(uygulama)/yoklama/[sinifId]/AttendanceForm.tsx`). Move it to `src/components/` the second time it is needed.
+- Used by one route only → next to that route's `page.tsx` (`app/(app)/attendance/[classId]/AttendanceForm.tsx`). Move it to `src/components/` the second time it is needed.
 - Server vs client: a file that needs state, effects, event handlers or browser APIs starts with `'use client'`. Keep client components small and leaf-level; pages and layouts stay Server Components. Do not encode "Client"/"Server" in the name.
 
 ## Props
@@ -74,6 +74,6 @@ Use these English terms consistently; never mix synonyms.
 ## Checklist before finishing
 
 1. Every new/renamed component: PascalCase English, file name matches, default exports named.
-2. No Turkish identifiers in component signatures; Turkish only in visible strings, URLs and the data layer.
+2. No Turkish identifiers in component signatures; Turkish only in visible strings and the data layer.
 3. Terms match the glossary (Institution ≠ School, Guardian, Classroom, Lesson vs Subject).
 4. `npx tsc --noEmit` and `npx eslint src` pass.

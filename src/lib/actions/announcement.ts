@@ -3,9 +3,9 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { calistir, islem } from '../db';
-import { kullaniciGerekli } from '../oturum';
-import { aktifDonem, yetkiliSiniflar } from '../sorgular';
-import { formDegerleri, type FormDurumu } from '../tipler';
+import { kullaniciGerekli } from '../session';
+import { aktifDonem, yetkiliSiniflar } from '../queries';
+import { formDegerleri, type FormDurumu } from '../types';
 
 export async function duyuruKaydet(_: FormDurumu, f: FormData): Promise<FormDurumu> {
   const k = await kullaniciGerekli();
@@ -33,5 +33,5 @@ export async function duyuruKaydet(_: FormDurumu, f: FormData): Promise<FormDuru
     return r.id;
   });
   revalidatePath('/', 'layout');
-  redirect(`/bildirim/toplu?duyuru=${id}`);
+  redirect(`/notify/bulk?duyuru=${id}`);
 }

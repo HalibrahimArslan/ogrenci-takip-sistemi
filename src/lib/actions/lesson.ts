@@ -3,10 +3,10 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { bir, calistir } from '../db';
-import { kullaniciGerekli } from '../oturum';
-import { aktifSinifMi } from '../sorgular';
-import { bugun, gecerliTarih } from '../tarih';
-import { formDegerleri, type FormDurumu } from '../tipler';
+import { kullaniciGerekli } from '../session';
+import { aktifSinifMi } from '../queries';
+import { bugun, gecerliTarih } from '../date';
+import { formDegerleri, type FormDurumu } from '../types';
 
 const metin = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 
@@ -50,8 +50,8 @@ export async function dersKaydet(id: number | null, _: FormDurumu, f: FormData):
   }
   revalidatePath('/', 'layout');
   // Ödev girildiyse ve kullanıcı istediyse velilere bildirim ekranına geç.
-  if (v.odev && f.get('odev_bildir') === 'on') redirect(`/bildirim/toplu?ders=${kayitId}`);
-  redirect('/dersler');
+  if (v.odev && f.get('odev_bildir') === 'on') redirect(`/notify/bulk?ders=${kayitId}`);
+  redirect('/lessons');
 }
 
 export async function dersSil(id: number) {
@@ -59,5 +59,5 @@ export async function dersSil(id: number) {
   if (!duzenleyebilir(k.id, k.rol === 'yonetici', id)) return;
   calistir('DELETE FROM ders_kayitlari WHERE id = ?', id);
   revalidatePath('/', 'layout');
-  redirect('/dersler');
+  redirect('/lessons');
 }

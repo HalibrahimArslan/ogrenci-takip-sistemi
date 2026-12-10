@@ -4,15 +4,15 @@ import { LessonForm } from '@/components/LessonForm';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { Notice, PageHeader } from '@/components/ui';
 import { bir } from '@/lib/db';
-import { dersSil } from '@/lib/eylemler/ders';
-import { kullaniciGerekli } from '@/lib/oturum';
-import { aktifSinifMi, dersler, siniflar } from '@/lib/sorgular';
-import { bugun } from '@/lib/tarih';
-import type { DersKaydi } from '@/lib/tipler';
+import { dersSil } from '@/lib/actions/lesson';
+import { kullaniciGerekli } from '@/lib/session';
+import { aktifSinifMi, dersler, siniflar } from '@/lib/queries';
+import { bugun } from '@/lib/date';
+import type { DersKaydi } from '@/lib/types';
 
 export const metadata = { title: 'Ders kaydı' };
 
-export default async function LessonDetailPage({ params }: PageProps<'/dersler/[id]'>) {
+export default async function LessonDetailPage({ params }: PageProps<'/lessons/[id]'>) {
   const k = await kullaniciGerekli();
   const kayit = bir<DersKaydi>('SELECT * FROM ders_kayitlari WHERE id = ?', Number((await params).id));
   if (!kayit) notFound();
@@ -25,10 +25,10 @@ export default async function LessonDetailPage({ params }: PageProps<'/dersler/[
     <div className="max-w-3xl">
       <PageHeader
         title="Ders kaydı"
-        backHref="/dersler"
+        backHref="/lessons"
         trailing={
           kayit.odev && yetkili ? (
-            <Link href={`/bildirim/toplu?ders=${kayit.id}`} className="btn-text">
+            <Link href={`/notify/bulk?ders=${kayit.id}`} className="btn-text">
               Ödevi bildir
             </Link>
           ) : undefined

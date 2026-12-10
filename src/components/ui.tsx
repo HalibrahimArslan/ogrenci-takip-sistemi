@@ -13,6 +13,7 @@ const ICON_PATHS = {
   user: 'M20 21v-1a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v1M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
   chevronLeft: 'm15 18-6-6 6-6',
   chevronRight: 'm9 18 6-6-6-6',
+  chevronDown: 'm6 9 6 6 6-6',
   plus: 'M12 5v14M5 12h14',
   phone:
     'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z',
@@ -43,11 +44,14 @@ export function PageHeader({ title, subtitle, backHref, trailing }: { title: str
           <Icon name="chevronLeft" className="size-6" />
         </Link>
       ) : null}
-      <div className="min-w-0 flex-1 pt-1.5">
-        <h1 className="text-2xl/8 font-bold text-balance text-ink md:text-[1.75rem]/9">{title}</h1>
-        {subtitle ? <div className="mt-0.5 text-sm text-muted">{subtitle}</div> : null}
+      {/* Title and action wrap: a wide action drops under the title instead of squeezing it. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-3">
+        <div className="min-w-0 flex-[1_1_13rem] pt-1.5">
+          <h1 className="text-2xl/8 font-bold text-balance text-ink md:text-[1.75rem]/9">{title}</h1>
+          {subtitle ? <div className="mt-0.5 text-sm text-muted">{subtitle}</div> : null}
+        </div>
+        {trailing ? <div className="shrink-0">{trailing}</div> : null}
       </div>
-      {trailing ? <div className="shrink-0">{trailing}</div> : null}
     </header>
   );
 }

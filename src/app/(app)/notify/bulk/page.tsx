@@ -1,18 +1,18 @@
 import { Notice, EmptyState, Card, PageHeader } from '@/components/ui';
-import { topluKaynak } from '@/lib/bildirimVerisi';
-import { kullaniciGerekli } from '@/lib/oturum';
+import { topluKaynak } from '@/lib/notificationData';
+import { kullaniciGerekli } from '@/lib/session';
 import { smsOzet } from '@/lib/sms';
 import { whatsappAcik } from '@/lib/whatsapp';
 import { BulkNotifier } from './BulkNotifier';
 
 export const metadata = { title: 'Toplu bildirim' };
 
-export default async function BulkNotificationPage({ searchParams }: PageProps<'/bildirim/toplu'>) {
+export default async function BulkNotificationPage({ searchParams }: PageProps<'/notify/bulk'>) {
   const k = await kullaniciGerekli();
   const sp = await searchParams;
   const kaynak = { duyuruId: Number(sp.duyuru) || undefined, dersKaydiId: Number(sp.ders) || undefined };
   const v = topluKaynak(kaynak, k);
-  const geri = kaynak.duyuruId ? '/duyurular' : '/dersler';
+  const geri = kaynak.duyuruId ? '/announcements' : '/lessons';
   if (!v) {
     return (
       <>

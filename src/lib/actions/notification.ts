@@ -2,12 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { calistir, hepsi } from '../db';
-import { kullaniciGerekli, kurumAdi } from '../oturum';
-import { ogrenciVelileri, sinifaYetkili } from '../sorgular';
-import { devamsizlikMetni, tekSatir, topluKaynak } from '../bildirimVerisi';
-import { kisaTarih } from '../tarih';
+import { kullaniciGerekli, kurumAdi } from '../session';
+import { ogrenciVelileri, sinifaYetkili } from '../queries';
+import { devamsizlikMetni, tekSatir, topluKaynak } from '../notificationData';
+import { kisaTarih } from '../date';
 import { sablonGonder, whatsappAcik } from '../whatsapp';
-import type { Kullanici } from '../tipler';
+import type { Kullanici } from '../types';
 
 type Tur = 'devamsizlik' | 'duyuru' | 'odev';
 

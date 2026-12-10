@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { EmptyState, Icon, Card, Badge, PageHeader, ListRow } from '@/components/ui';
 import { hepsi } from '@/lib/db';
-import { maskeTc } from '@/lib/dogrulama';
-import { kullaniciGerekli } from '@/lib/oturum';
-import { yetkiliSiniflar } from '@/lib/sorgular';
-import type { Ogrenci } from '@/lib/tipler';
+import { maskeTc } from '@/lib/validation';
+import { kullaniciGerekli } from '@/lib/session';
+import { yetkiliSiniflar } from '@/lib/queries';
+import type { Ogrenci } from '@/lib/types';
 
 export const metadata = { title: 'Öğrenciler' };
 
-export default async function StudentsPage({ searchParams }: PageProps<'/ogrenciler'>) {
+export default async function StudentsPage({ searchParams }: PageProps<'/students'>) {
   const k = await kullaniciGerekli();
   const yonetici = k.rol === 'yonetici';
   const sp = await searchParams;
@@ -39,7 +39,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/ogrenci
         title="Öğrenciler"
         trailing={
           yonetici && siniflar.length ? (
-            <Link href="/ogrenciler/yeni" className="btn-primary">
+            <Link href="/students/new" className="btn-primary">
               <Icon name="plus" /> <span className="hidden sm:inline">Öğrenci ekle</span>
             </Link>
           ) : undefined
@@ -80,14 +80,14 @@ export default async function StudentsPage({ searchParams }: PageProps<'/ogrenci
         <Card>
           <EmptyState
             message={yonetici ? 'Önce bir sınıf ekleyin.' : 'Size atanmış sınıf yok. Kurum yöneticinize başvurun.'}
-            action={yonetici ? { label: 'Sınıf ekle', href: '/kurum/siniflar' } : undefined}
+            action={yonetici ? { label: 'Sınıf ekle', href: '/admin/classes' } : undefined}
           />
         </Card>
       ) : liste.length === 0 ? (
         <Card>
           <EmptyState
             message={q ? `'${q}' ile eşleşen öğrenci yok.` : 'Henüz öğrenci eklenmedi.'}
-            action={yonetici && !q ? { label: 'İlk öğrenciyi ekle', href: '/ogrenciler/yeni' } : undefined}
+            action={yonetici && !q ? { label: 'İlk öğrenciyi ekle', href: '/students/new' } : undefined}
             icon="users"
           />
         </Card>
@@ -112,7 +112,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/ogrenci
                   <tr key={o.id} className="relative hover:bg-surface-muted">
                     <td className="px-4 py-3 text-muted tabular-nums">{o.okul_no}</td>
                     <td className="px-4 py-3 font-medium">
-                      <Link href={`/ogrenciler/${o.id}`} className="after:absolute after:inset-0">
+                      <Link href={`/students/${o.id}`} className="after:absolute after:inset-0">
                         {o.ad} {o.soyad}
                       </Link>
                       {pasif ? (
@@ -136,7 +136,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/ogrenci
             {liste.map((o) => (
               <ListRow
                 key={o.id}
-                href={`/ogrenciler/${o.id}`}
+                href={`/students/${o.id}`}
                 title={`${o.ad} ${o.soyad}`}
                 subtitle={[o.sinif_adi, `No ${o.okul_no}`, yonetici ? maskeTc(o.tc) : null].filter(Boolean).join(' · ')}
                 trailing={pasif ? <Badge tone="danger">Pasif</Badge> : undefined}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useRef } from 'react';
-import { dersEkle } from '@/lib/eylemler/kurum';
+import { dersEkle } from '@/lib/actions/institution';
 import { SubmitButton } from './SubmitButton';
 import { TextField } from './ui';
 

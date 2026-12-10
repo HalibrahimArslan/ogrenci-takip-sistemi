@@ -1,8 +1,8 @@
 import { PageHeader } from '@/components/ui';
 import { hepsi } from '@/lib/db';
-import { yoneticiGerekli } from '@/lib/oturum';
-import { aktifDonem } from '@/lib/sorgular';
-import { gunEkle } from '@/lib/tarih';
+import { yoneticiGerekli } from '@/lib/session';
+import { aktifDonem } from '@/lib/queries';
+import { gunEkle } from '@/lib/date';
 import { RolloverWizard } from './RolloverWizard';
 
 export const metadata = { title: 'Yeni döneme geç' };
@@ -29,7 +29,7 @@ export default async function NewPeriodPage() {
   const start = gunEkle(current.bitis, 1);
   return (
     <div>
-      <PageHeader title="Yeni döneme geç" subtitle={`Aktif dönem: ${current.ad}`} backHref="/kurum/donemler" />
+      <PageHeader title="Yeni döneme geç" subtitle={`Aktif dönem: ${current.ad}`} backHref="/admin/periods" />
       <RolloverWizard
         currentName={current.ad}
         suggestedStart={start}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useRef } from 'react';
-import { sifreDegistir } from '@/lib/eylemler/oturum';
+import { sifreDegistir } from '@/lib/actions/session';
 import { SubmitButton } from './SubmitButton';
 import { Notice, TextField } from './ui';
 

@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
-import { kurumAdi, mevcutKullanici } from '@/lib/oturum';
-import { bugun } from '@/lib/tarih';
-import { dosyaAdi, durumListesi, filtreCoz } from '../durumVerisi';
+import { kurumAdi, mevcutKullanici } from '@/lib/session';
+import { bugun } from '@/lib/date';
+import { dosyaAdi, durumListesi, filtreCoz } from '../studentStatusData';
 
 /** Hücre: ; " veya satır sonu içeriyorsa tırnakla. Formül enjeksiyonuna karşı =,+,-,@ ile başlayan metne ' eklenir. */
 function hucre(v: string | number | null): string {

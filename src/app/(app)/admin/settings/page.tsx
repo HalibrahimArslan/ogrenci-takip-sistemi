@@ -1,6 +1,6 @@
 import { InstitutionNameForm } from '@/components/InstitutionNameForm';
 import { Notice, Section, Card, PageHeader } from '@/components/ui';
-import { kurumAdi, yoneticiGerekli } from '@/lib/oturum';
+import { kurumAdi, yoneticiGerekli } from '@/lib/session';
 import { whatsappAcik } from '@/lib/whatsapp';
 
 export const metadata = { title: 'Kurum ayarları' };
@@ -8,8 +8,8 @@ export const metadata = { title: 'Kurum ayarları' };
 export default async function InstitutionSettingsPage() {
   await yoneticiGerekli();
   return (
-    <div className="max-w-2xl">
-      <PageHeader title="Kurum ayarları" backHref="/kurum" />
+    <div className="max-w-3xl">
+      <PageHeader title="Kurum ayarları" backHref="/admin" />
       <Card className="p-4">
         <InstitutionNameForm name={kurumAdi() ?? ''} />
       </Card>

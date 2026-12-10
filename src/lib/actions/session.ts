@@ -2,9 +2,9 @@
 
 import { redirect } from 'next/navigation';
 import { bir, calistir, islem } from '../db';
-import { adHatasi } from '../dogrulama';
-import { kullaniciGerekli, kurumAdi, oturumAc, oturumKapat, sifreDogru, sifreHash } from '../oturum';
-import { formDegerleri, type FormDurumu } from '../tipler';
+import { adHatasi } from '../validation';
+import { kullaniciGerekli, kurumAdi, oturumAc, oturumKapat, sifreDogru, sifreHash } from '../session';
+import { formDegerleri, type FormDurumu } from '../types';
 
 const metin = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 
@@ -12,7 +12,7 @@ const metin = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 const denemeler = new Map<string, { adet: number; kilit: number }>();
 
 export async function kurulumYap(_: FormDurumu, f: FormData): Promise<FormDurumu> {
-  if (kurumAdi()) redirect('/giris');
+  if (kurumAdi()) redirect('/login');
   const v = { kurum: metin(f, 'kurum'), ad: metin(f, 'ad'), soyad: metin(f, 'soyad'), kadi: metin(f, 'kadi').toLowerCase() };
   const sifre = String(f.get('sifre') ?? '');
   const hatalar: Record<string, string> = {};
@@ -58,7 +58,7 @@ export async function girisYap(_: FormDurumu, f: FormData): Promise<FormDurumu> 
 
 export async function cikisYap() {
   await oturumKapat();
-  redirect('/giris');
+  redirect('/login');
 }
 
 export async function sifreDegistir(_: FormDurumu, f: FormData): Promise<FormDurumu> {

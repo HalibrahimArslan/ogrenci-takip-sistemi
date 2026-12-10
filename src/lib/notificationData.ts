@@ -1,9 +1,9 @@
 import 'server-only';
 import { bir, hepsi } from './db';
-import { kurumAdi } from './oturum';
-import { sinifVelileri } from './sorgular';
-import { kisaTarih } from './tarih';
-import type { Kullanici } from './tipler';
+import { kurumAdi } from './session';
+import { sinifVelileri } from './queries';
+import { kisaTarih } from './date';
+import type { Kullanici } from './types';
 
 // WhatsApp şablon parametreleri satır sonu ve sekme içeremez.
 export const tekSatir = (s: string) => s.replace(/\s+/g, ' ').trim();

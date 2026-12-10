@@ -53,15 +53,15 @@ Yoklama kodları: **G** geldi, **Y** gelmedi, **GK** geç kaldı, **İ** izinli.
 ```
 src/
   app/
-    (giris)/          Kurulum ve giriş
-    (uygulama)/       Oturum gerektiren sayfalar (URL'ler Türkçe: /ogrenciler, /yoklama/...)
+    (auth)/          Kurulum ve giriş
+    (app)/          Oturum gerektiren sayfalar (İngilizce URL'ler: /students, /attendance/...)
     manifest.ts       PWA manifesti
   components/         Paylaşılan bileşenler (İngilizce adlar; bkz. component-naming skill)
   lib/
     db.ts             SQLite bağlantısı ve şema geçişleri
-    sorgular.ts       Okuma sorguları
-    eylemler/         Server Actions (yazma işlemleri; her biri yetki kontrol eder)
-    oturum.ts         Oturum çerezi, şifre (scrypt), yetki
+    queries.ts        Okuma sorguları (Türkçe tanımlayıcılarla)
+    actions/          Server Actions (yazma işlemleri; her biri yetki kontrol eder)
+    session.ts        Oturum çerezi, şifre (scrypt), yetki
     whatsapp.ts       WhatsApp Cloud API istemcisi
 public/               Servis çalışanı (sw.js), ikonlar, çevrimdışı sayfası
 .claude/skills/       Claude Code skill'leri

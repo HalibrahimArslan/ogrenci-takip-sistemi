@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { duyuruKaydet } from '@/lib/eylemler/duyuru';
+import { duyuruKaydet } from '@/lib/actions/announcement';
 import { smsOzet, smsUzunluk } from '@/lib/sms';
 import { SubmitButton } from './SubmitButton';
 import { TextField, StickyActionBar, ChipGroup, Card, TextArea } from './ui';

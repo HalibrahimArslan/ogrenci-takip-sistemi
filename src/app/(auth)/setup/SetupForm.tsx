@@ -3,7 +3,7 @@
 import { useActionState } from 'react';
 import { SubmitButton } from '@/components/SubmitButton';
 import { TextField, Card } from '@/components/ui';
-import { kurulumYap } from '@/lib/eylemler/oturum';
+import { kurulumYap } from '@/lib/actions/session';
 
 export function SetupForm() {
   const [d, eylem] = useActionState(kurulumYap, {});
