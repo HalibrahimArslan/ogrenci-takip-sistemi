@@ -1,4 +1,4 @@
-# Öğrenci Takip
+# Student Tracking System (Öğrenci Takip)
 
 Tek kurum (dershane) için sade bir öğrenci takip uygulaması (React Native + Expo SDK 58).
 Sunucu yoktur: tüm veriler telefondaki SQLite veritabanında tutulur. Veliler uygulamayı kullanmaz,
