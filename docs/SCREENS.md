@@ -147,6 +147,7 @@ Numara kayıtlıysa: "Bu numara [Ad] adına kayıtlı. Bu veliyi öğrenciye ba�
 
 ### Kurum yönetimi (`/admin/*`)
 - **Sınıflar:** ad (benzersiz) + sınıf öğretmeni; öğrencisi olan sınıf silinemez.
+- **Okullar (`/admin/schools`, `/admin/schools/[id]`):** öğrencilerin gittiği okullar ve öğrenci sayıları (pasifler dahil). Okul sayfasında ad düzeltme (başka bir okulla aynı ada denk gelirse birleştirmeye yönlendirir), başka bir okulla birleştirme (öğrenciler taşınır, kayıt silinir; geri alınamaz) ve öğrencisi olmayan okulu silme. Yeni okul yalnızca öğrenci formundan eklenir.
 - **Öğretmenler:** ad, soyad, kullanıcı adı, telefon, şifre, rol, aktif.
 - **Dersler:** ekle / sil; "Örnek dersleri ekle" ile hazır liste.
 - **Bildirim geçmişi:** tür filtresi; kanal (WhatsApp / SMS) ve sonuç; satıra dokununca metin ve hata.
