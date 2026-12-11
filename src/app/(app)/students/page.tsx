@@ -5,6 +5,8 @@ import { maskNationalId } from '@/lib/validation';
 import { requireUser } from '@/lib/session';
 import { listAuthorizedClassrooms } from '@/lib/queries';
 import type { Student } from '@/lib/types';
+import { Pagination } from '@/components/Pagination';
+import { paginate, parsePage } from '@/lib/pagination';
 
 export const metadata = { title: 'Öğrenciler' };
 
@@ -33,6 +35,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
   const rows = students.filter(
     (o) => !search || `${o.firstName} ${o.lastName}`.toLocaleLowerCase('tr').includes(search) || o.studentNumber === search || (admin && search.length >= 4 && o.nationalId.endsWith(search)),
   );
+  const { items, pageInfo } = paginate(rows, parsePage(sp.page));
 
   return (
     <>
@@ -109,7 +112,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
                 </tr>
               </thead>
               <tbody className="divide-y divide-divider">
-                {rows.map((o) => (
+                {items.map((o) => (
                   <tr key={o.id} className="relative hover:bg-surface-muted">
                     <td className="px-4 py-3 text-muted tabular-nums">{o.studentNumber}</td>
                     <td className="px-4 py-3 font-medium">
@@ -134,7 +137,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
             </table>
           </Card>
           <Card className="overflow-hidden md:hidden">
-            {rows.map((o) => (
+            {items.map((o) => (
               <ListRow
                 key={o.id}
                 href={`/students/${o.id}`}
@@ -144,6 +147,7 @@ export default async function StudentsPage({ searchParams }: PageProps<'/student
               />
             ))}
           </Card>
+          <Pagination pageInfo={pageInfo} path="/students" searchParams={sp} noun="öğrenci" />
         </>
       )}
     </>

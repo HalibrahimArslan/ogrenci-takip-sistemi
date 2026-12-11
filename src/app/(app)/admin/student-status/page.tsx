@@ -3,6 +3,8 @@ import { Badge, Card, EmptyState, Icon, ListRow, PageHeader, type Tone } from '@
 import { requireAdmin } from '@/lib/session';
 import { listPeriods, listClassrooms } from '@/lib/queries';
 import { formatShortDate } from '@/lib/date';
+import { Pagination } from '@/components/Pagination';
+import { paginate, parsePage } from '@/lib/pagination';
 import { listStatusRows, parseFilters, buildQueryString, type StatusRow, type Filters, type SortOrder } from './studentStatusData';
 
 export const metadata = { title: 'Öğrenci durumu' };
@@ -55,10 +57,13 @@ function notificationBadge(r: StatusRow) {
 
 export default async function StudentStatusPage({ searchParams }: PageProps<'/admin/student-status'>) {
   await requireAdmin();
-  const filter = parseFilters(await searchParams);
+  const sp = await searchParams;
+  const filter = parseFilters(sp);
   const periods = listPeriods();
   const classrooms = listClassrooms(filter.period.id);
   const rows = listStatusRows(filter);
+  // Summary cards and CSV cover every matching row; only the list below is paged.
+  const { items, pageInfo } = paginate(rows, parsePage(sp.page));
 
   const rates = rows.map((r) => r.rate).filter((o): o is number => o !== null);
   const averageRate = rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : null;
@@ -202,7 +207,7 @@ export default async function StudentStatusPage({ searchParams }: PageProps<'/ad
                 </tr>
               </thead>
               <tbody className="divide-y divide-divider">
-                {rows.map((r) => (
+                {items.map((r) => (
                   <tr key={r.id} className="relative hover:bg-surface-muted">
                     <td className="py-3 pr-3 pl-4 font-medium whitespace-nowrap">
                       <Link href={`/students/${r.id}`} className="after:absolute after:inset-0">
@@ -232,7 +237,7 @@ export default async function StudentStatusPage({ searchParams }: PageProps<'/ad
             </table>
           </Card>
           <Card className="overflow-hidden lg:hidden">
-            {rows.map((r) => (
+            {items.map((r) => (
               <ListRow
                 key={r.id}
                 href={`/students/${r.id}`}
@@ -249,6 +254,7 @@ export default async function StudentStatusPage({ searchParams }: PageProps<'/ad
               />
             ))}
           </Card>
+          <Pagination pageInfo={pageInfo} path="/admin/student-status" searchParams={sp} noun="öğrenci" />
         </>
       )}
     </>

@@ -4,16 +4,20 @@ import { requireUser } from '@/lib/session';
 import { listLessonLogs, listClassrooms } from '@/lib/queries';
 import { formatShortDate, formatLongDate } from '@/lib/date';
 import type { LessonLog } from '@/lib/types';
+import { Pagination } from '@/components/Pagination';
+import { paginate, parsePage } from '@/lib/pagination';
 
 export const metadata = { title: 'Dersler' };
 
 export default async function LessonsPage({ searchParams }: PageProps<'/lessons'>) {
   const k = await requireUser();
   const admin = k.role === 'admin';
-  const classroom = Number((await searchParams).class) || 0;
+  const sp = await searchParams;
+  const classroom = Number(sp.class) || 0;
   const rows = listLessonLogs(admin ? undefined : k.id).filter((d) => !classroom || d.classroomId === classroom);
+  const { items, pageInfo } = paginate(rows, parsePage(sp.page));
   const dateGroups = new Map<string, LessonLog[]>();
-  rows.forEach((d) => dateGroups.set(d.date, [...(dateGroups.get(d.date) ?? []), d]));
+  items.forEach((d) => dateGroups.set(d.date, [...(dateGroups.get(d.date) ?? []), d]));
   const allClassrooms = admin ? listClassrooms() : [];
 
   return (
@@ -61,7 +65,7 @@ export default async function LessonsPage({ searchParams }: PageProps<'/lessons'
               </tr>
             </thead>
             <tbody className="divide-y divide-divider">
-              {rows.map((d) => (
+              {items.map((d) => (
                 <tr key={d.id} className="relative hover:bg-surface-muted">
                   <td className="px-4 py-3 whitespace-nowrap text-muted tabular-nums">{formatShortDate(d.date)}</td>
                   <td className="px-4 py-3 text-muted tabular-nums">{d.lessonNumber}.</td>
@@ -98,6 +102,7 @@ export default async function LessonsPage({ searchParams }: PageProps<'/lessons'
             </Card>
           ))}
         </div>
+        <Pagination pageInfo={pageInfo} path="/lessons" searchParams={sp} noun="ders kaydı" />
         </>
       )}
     </>
