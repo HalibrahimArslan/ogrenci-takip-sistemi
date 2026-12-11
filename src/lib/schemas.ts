@@ -154,3 +154,26 @@ export function userSchema(id: number | null, isSelf: boolean) {
 }
 
 export const attendanceSchema = z.object({}).catchall(z.string());
+
+const templateNameField = z.string({ error: 'Şablon adını girin (küçük harf, rakam, alt çizgi).' }).trim()
+  .regex(/^[a-z0-9_]{1,512}$/, { error: 'Yalnızca küçük harf, rakam ve alt çizgi (örn. devamsizlik_bildirimi).' });
+
+/**
+ * WhatsApp Cloud API ayarları. Erişim anahtarı boş bırakılırsa kayıtlı olan korunur;
+ * hiç kayıtlı anahtar yoksa zorunluluğu eylem kontrol eder.
+ */
+export const whatsappSettingsSchema = z.object({
+  accessToken: z.string().trim().optional()
+    .refine((value) => !value || /^\S{20,}$/.test(value), { error: 'Anahtar boşluksuz ve en az 20 karakter olmalı. Meta\'dan kopyalayıp yapıştırın.' }),
+  phoneNumberId: z.string({ error: 'Telefon numarası kimliğini girin.' }).trim()
+    .regex(/^\d{5,25}$/, { error: 'Telefon numarası kimliği yalnızca rakamdan oluşur (telefon numarasının kendisi değil).' }),
+  businessAccountId: z.string().trim().optional()
+    .refine((value) => !value || /^\d{5,25}$/.test(value), { error: 'İşletme hesabı kimliği yalnızca rakamdan oluşur.' }),
+  templateLanguage: z.string({ error: 'Şablon dilini girin (örn. tr).' }).trim()
+    .regex(/^[a-z]{2,3}(_[A-Z]{2})?$/, { error: 'Dil kodu örn. tr veya en_US olmalı.' }),
+  absenceTemplate: templateNameField,
+  announcementTemplate: templateNameField,
+  homeworkTemplate: templateNameField,
+  apiVersion: z.string({ error: 'API sürümünü girin (örn. v27.0).' }).trim()
+    .regex(/^v\d{1,3}\.\d$/, { error: 'API sürümü örn. v27.0 biçiminde olmalı.' }),
+});

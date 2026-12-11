@@ -44,6 +44,7 @@ export default async function AbsenceNotificationPage({ searchParams }: PageProp
           date={date}
           institutionName={getInstitutionName() ?? ''}
           whatsappEnabled={isWhatsAppEnabled()}
+          isAdmin={k.role === 'admin'}
           students={students.map((o) => ({
             id: o.id,
             firstName: `${o.firstName} ${o.lastName}`,
