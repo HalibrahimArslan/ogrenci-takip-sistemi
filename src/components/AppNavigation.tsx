@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon, type IconName } from './ui';
 import { UserMenu } from './UserMenu';
+import { StudentSearchField } from './StudentSearchField';
 
 export type NavItem = { href: string; label: string; icon: IconName };
 
@@ -20,8 +21,9 @@ function isActive(path: string, href: string) {
 }
 
 /**
- * App shell. Tablet and desktop: identity strip (institution, period chip, account menu) on the page background and a
- * floating pill rail on the left, with the page filling the remaining width. Phones: thin identity bar on top and a bottom tab bar.
+ * App shell. Tablet and desktop: identity strip (institution, period chip, student search, today's status, account menu)
+ * on the page background and a floating pill rail on the left, with the page filling the remaining width.
+ * Phones: thin identity bar on top and a bottom tab bar.
  */
 export function AppNavigation({
   items,
@@ -29,6 +31,8 @@ export function AppNavigation({
   periodName,
   userName,
   isAdmin,
+  todayLabel,
+  pendingAttendanceCount = 0,
   children,
 }: {
   items: NavItem[];
@@ -38,11 +42,16 @@ export function AppNavigation({
   userName: string;
   /** Admins get a period chip that links to period management; teachers see it as plain text. */
   isAdmin: boolean;
+  /** Today's date for the header, e.g. "11 Aralık Cuma". Hidden when omitted. */
+  todayLabel?: string;
+  /** Classes (visible to this user) still waiting for today's attendance. */
+  pendingAttendanceCount?: number;
   children: ReactNode;
 }) {
   const path = usePathname();
   const initials = getInitials(userName);
   const roleLabel = isAdmin ? 'Kurum yöneticisi' : 'Öğretmen';
+  const pendingLabel = pendingAttendanceCount > 0 ? `${pendingAttendanceCount} sınıf yoklama bekliyor` : null;
   return (
     <>
       {/* Phone: covers the status-bar area so content scrolling under the sticky page header stays hidden. */}
@@ -57,15 +66,22 @@ export function AppNavigation({
             </span>
             <span className="min-w-0">
               <span className="block truncate text-[15px]/5 font-semibold text-ink">{institutionName}</span>
-              <span className="block truncate text-xs text-muted">Dönem: {periodName}</span>
+              {pendingLabel ? (
+                <span className="flex items-center gap-1.5 truncate text-xs font-medium text-late">
+                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-late" />
+                  {pendingLabel}
+                </span>
+              ) : (
+                <span className="block truncate text-xs text-muted">Dönem: {periodName}</span>
+              )}
             </span>
           </Link>
           <UserMenu variant="avatar" userName={userName} initials={initials} roleLabel={roleLabel} />
         </div>
       </header>
 
-      {/* Tablet and desktop: identity, period chip and account menu on the page background. */}
-      <header className="mx-auto hidden w-full max-w-[1680px] items-center justify-between gap-4 px-6 pt-5 pb-3 md:flex">
+      {/* Tablet and desktop: identity + period | student search (lg+) | today's status (xl+) + account menu. */}
+      <header className="mx-auto hidden w-full max-w-[1680px] items-center gap-4 px-6 pt-5 pb-3 md:flex">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/" className="flex min-w-0 items-center gap-3 rounded-field">
             <span className="brand-mark size-10 rounded-xl">
@@ -87,7 +103,23 @@ export function AppNavigation({
             </span>
           )}
         </div>
-        <UserMenu variant="pill" userName={userName} initials={initials} roleLabel={roleLabel} />
+        <div className="hidden min-w-0 flex-1 justify-center px-2 lg:flex">
+          <StudentSearchField />
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-3 lg:ml-0">
+          {pendingLabel ? (
+            <Link href="/#sinif-yoklamalari" className="today-status today-status-pending hidden xl:inline-flex">
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-late" />
+              {pendingLabel}
+            </Link>
+          ) : todayLabel ? (
+            <span className="today-status hidden xl:inline-flex">
+              <Icon name="calendar" className="size-4 text-muted" />
+              {todayLabel}
+            </span>
+          ) : null}
+          <UserMenu variant="pill" userName={userName} initials={initials} roleLabel={roleLabel} />
+        </div>
       </header>
 
       <div className="mx-auto flex w-full max-w-[1680px] items-start md:gap-6 md:px-6">

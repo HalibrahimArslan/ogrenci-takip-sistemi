@@ -1,10 +1,12 @@
 import { AppNavigation, type NavItem } from '@/components/AppNavigation';
 import { requireUser, getInstitutionName } from '@/lib/session';
-import { getActivePeriod } from '@/lib/queries';
+import { getActivePeriod, countPendingAttendance } from '@/lib/queries';
+import { getToday, formatLongDate } from '@/lib/date';
 
 export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const k = await requireUser();
   const admin = k.role === 'admin';
+  const today = getToday();
   const navItems: NavItem[] = [
     { href: '/', label: admin ? 'Panel' : 'Bugün', icon: 'home' },
     { href: '/students', label: 'Öğrenciler', icon: 'users' },
@@ -17,7 +19,15 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
       <a href="#icerik" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-field focus:bg-white focus:px-4 focus:py-2 focus:shadow">
         İçeriğe geç
       </a>
-      <AppNavigation items={navItems} institutionName={getInstitutionName() ?? ''} periodName={getActivePeriod().name} userName={`${k.firstName} ${k.lastName}`} isAdmin={admin}>
+      <AppNavigation
+        items={navItems}
+        institutionName={getInstitutionName() ?? ''}
+        periodName={getActivePeriod().name}
+        userName={`${k.firstName} ${k.lastName}`}
+        isAdmin={admin}
+        todayLabel={formatLongDate(today)}
+        pendingAttendanceCount={countPendingAttendance(k, today)}
+      >
         <main id="icerik" className="min-w-0 flex-1 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-0 md:pt-3 md:pb-12">
           {children}
         </main>

@@ -75,9 +75,10 @@ summary:focus-visible {
 /* Page header: sticky on scroll (below the phone safe area); absorbs <main>'s top padding.
    Transparent at the top; translucent page background, blur and a hairline once content scrolls under it. */
 @utility page-header {
-  @apply sticky z-10 top-[env(safe-area-inset-top)] -mx-4 mb-1 -mt-4 flex items-center gap-3 px-4 pt-3 pb-3 transition-[background-color,box-shadow] duration-200 motion-reduce:transition-none md:top-0 md:mx-0 md:-mt-3 md:mb-3 md:px-0 md:pt-3;
+  @apply sticky z-10 top-[env(safe-area-inset-top)] -mx-4 mb-1 -mt-4 flex items-center gap-3 px-4 pt-3 pb-3 transition-[background-color,box-shadow] duration-200 motion-reduce:transition-none md:top-5 md:-mx-4 md:-mt-3 md:mb-3 md:rounded-card md:px-4 md:pt-3;
   &[data-scrolled] {
-    @apply bg-surface-muted/85 shadow-[inset_0_-1px_0_var(--color-line)] backdrop-blur-md;
+    /* Phone: full-width frosted strip with a hairline. Desktop: floating glass card 20px from the top, level with the rail. */
+    @apply bg-surface-muted/85 shadow-[inset_0_-1px_0_var(--color-line)] backdrop-blur-md md:bg-white/80 md:shadow-card md:backdrop-blur-lg;
   }
 }
 @utility page-header-back {
@@ -96,6 +97,18 @@ summary:focus-visible {
 @utility period-chip-link {
   /* 44px hit area around the 32px chip. */
   @apply pr-2 transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 hover:border-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
+}
+@utility header-search {
+  @apply h-11 w-full rounded-full border border-transparent bg-white pr-10 pl-10 text-[15px] text-ink shadow-card placeholder:text-muted focus:border-primary focus:outline-2 focus:outline-primary-soft [&::-webkit-search-cancel-button]:hidden;
+}
+@utility header-search-kbd {
+  @apply pointer-events-none absolute top-1/2 right-3 inline-flex h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-md border border-line px-1.5 font-sans text-xs font-medium text-muted;
+}
+@utility today-status {
+  @apply min-h-11 shrink-0 items-center gap-2 rounded-full bg-white px-3.5 text-sm font-medium whitespace-nowrap text-ink shadow-card;
+}
+@utility today-status-pending {
+  @apply bg-late-soft font-semibold text-late shadow-none transition-colors hover:bg-late-soft/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-late;
 }
 @utility user-menu-pill {
   @apply inline-flex min-h-11 max-w-64 items-center gap-2.5 rounded-full bg-white py-1.5 pr-3 pl-1.5 shadow-card transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-expanded:bg-primary-soft;
