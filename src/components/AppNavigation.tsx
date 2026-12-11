@@ -17,25 +17,17 @@ function getInitials(name: string) {
 }
 
 /**
- * Brand mark showing the active period's years as plain text, side by side: "26/27" when the period spans two calendar years
- * (2026–2027), just "26" when it does not. Falls back to the cap icon when years are unknown.
+ * The active period's years as plain text after the institution name: "26/27" when the period spans two calendar
+ * years (2026–2027), just "26" when it does not. Smaller than the name so the name stays the focus.
  */
 function YearMark({ years, size }: { years?: { start: number; end: number }; size: 'phone' | 'desktop' }) {
-  const box = size === 'phone' ? 'size-9 rounded-[11px]' : 'size-11 rounded-[13px]';
-  if (!years || !Number.isFinite(years.start)) {
-    return (
-      <span className={`brand-mark ${box}`}>
-        <Icon name="graduationCap" className={size === 'phone' ? 'size-5' : 'size-6'} />
-      </span>
-    );
-  }
+  if (!years || !Number.isFinite(years.start)) return null;
   const start = String(years.start % 100).padStart(2, '0');
   const end = years.end !== years.start && Number.isFinite(years.end) ? String(years.end % 100).padStart(2, '0') : null;
-  // Plain text, no filled box: "26/27" side by side — the start year large in the brand colour, "/27" quieter.
   return (
     <span aria-hidden="true" className="year-mark">
-      <span className={`font-extrabold tracking-[-0.05em] text-primary ${size === 'phone' ? 'text-xl' : 'text-[26px]'}`}>{start}</span>
-      {end ? <span className={`ml-0.5 font-bold tracking-[-0.03em] text-muted ${size === 'phone' ? 'text-sm' : 'text-base'}`}>/{end}</span> : null}
+      <span className={`font-extrabold tracking-[-0.04em] text-primary ${size === 'phone' ? 'text-base' : 'text-lg'}`}>{start}</span>
+      {end ? <span className={`ml-px font-bold tracking-[-0.02em] text-muted ${size === 'phone' ? 'text-xs' : 'text-sm'}`}>/{end}</span> : null}
     </span>
   );
 }
@@ -87,10 +79,13 @@ export function AppNavigation({
       {/* Phone: thin identity bar under the safe area; scrolls away with the page. */}
       <header className="pt-[env(safe-area-inset-top)] md:hidden">
         <div className="flex h-13 items-center gap-2 pr-1.5 pl-4">
-          <Link href="/" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-field">
-            <YearMark years={periodYears} size="phone" />
+          <Link href="/" className="flex min-w-0 flex-1 items-center rounded-field">
             <span className="min-w-0">
-              <span className="block truncate text-[15px]/5 font-semibold text-ink">{institutionName}</span>
+              {/* Institution name first and largest; the period's years sit to its right. */}
+              <span className="flex min-w-0 items-baseline gap-2">
+                <span className="truncate text-lg/6 font-extrabold tracking-[-0.02em] text-ink">{institutionName}</span>
+                <YearMark years={periodYears} size="phone" />
+              </span>
               {pendingLabel ? (
                 <span className="flex items-center gap-1.5 truncate text-xs font-medium text-late">
                   <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-late" />
@@ -108,9 +103,10 @@ export function AppNavigation({
       {/* Tablet and desktop: identity + period | student search (lg+) | today's status (xl+) + account menu. */}
       <header className="mx-auto hidden w-full max-w-[1680px] items-center gap-4 px-6 pt-5 pb-3 md:flex">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href="/" className="flex min-w-0 items-center gap-3 rounded-field">
+          {/* Institution name first and largest; the period's years sit to its right. */}
+          <Link href="/" className="flex min-w-0 items-baseline gap-2.5 rounded-field">
+            <span className="truncate text-[22px]/7 font-extrabold tracking-[-0.025em] text-ink">{institutionName}</span>
             <YearMark years={periodYears} size="desktop" />
-            <span className="truncate text-[17px]/6 font-bold tracking-[-0.01em] text-ink">{institutionName}</span>
           </Link>
           <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
           {isAdmin ? (
