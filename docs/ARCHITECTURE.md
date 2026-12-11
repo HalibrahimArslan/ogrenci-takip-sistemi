@@ -53,6 +53,7 @@ Her kullanıcı kendi telefonundan veya bilgisayarından, kendi kullanıcı adı
 ## Veli bildirimi nasıl çalışır
 
 - **WhatsApp ayarlıysa:** "WhatsApp ile gönder" tek tuşla seçili velilere onaylı şablon mesajı gönderir.
+  Bilgiler yöneticinin Kurum → WhatsApp ayarları (`/admin/whatsapp`) ekranından girilir.
   Kurulum ve şablonlar: [WHATSAPP.md](WHATSAPP.md). Meta mesaj başına ücret alır.
 - **Ayarlı değilse:** Telefonda her öğrenci (veya duyuruda 15 kişilik parti) için mesaj uygulaması alıcılar
   ve metin dolu açılır, Gönder'e kullanıcı basar. Web uygulaması kendi başına SMS gönderemez; bu yüzden
@@ -69,6 +70,7 @@ Kod, dosya, veritabanı ve URL adları İngilizcedir. Kullanıcıya görünen me
 | Table | Columns | Not |
 | --- | --- | --- |
 | institution_settings | institution_name | Tek satır |
+| whatsapp_settings | access_token, phone_number_id, business_account_id, api_version, template_language, absence_template, announcement_template, homework_template, updated_by, updated_at | En fazla tek satır; yönetici `/admin/whatsapp` ekranından girer. Satır yoksa WhatsApp ayarlı değildir. Anahtar istemciye gönderilmez |
 | users | first_name, last_name, username, phone, password_hash, role (`admin` / `teacher`), is_active | Şifre scrypt + tuz |
 | sessions | token, user_id, expires_at | `session` çerezindeki oturum |
 | students | class_id, student_number, first_name, last_name, national_id, school_id, address, parent_status, is_active | `school_id` öğrencinin gittiği okul (schools) |

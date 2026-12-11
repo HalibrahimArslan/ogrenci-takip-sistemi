@@ -53,6 +53,8 @@ Yoklama durumları yalnızca renkle değil harfle de ayrılır (G, Y, GK, İ).
 | MaskedValue | TC ve adresi maskeli gösterir, "Göster" ile kısa süre açar |
 | SmsButton | Telefonun mesaj uygulamasını alıcı ve metin dolu açar, kaydını tutar |
 | EmptyState | İkon + cümle + (varsa) eylem |
+| AppToaster | Başarı bildirimleri sonner toast'ı olarak: telefonda altta (sekme çubuğunun üstünde), masaüstünde sağ altta, 3,5 sn. Sayfada kalan formlar `useServerForm({ successMessage })`, yönlenen işlemler `setFlash()` ile gösterir. Form hataları toast olmaz, alanın yanında kalır. Mesajlarda kişisel veri olmaz. |
+| Pagination | Uzun listelerin altında, sayfa başına 25 kayıt. "120 öğrenci içinden 26–50" sayacı; telefonda ‹ 2 / 5 ›, masaüstünde sayfa numaraları. Sayfa URL'de (`?page=2`); filtre, arama ya da sıralama değişince 1. sayfaya dönülür. Öğrenciler, Dersler, Duyurular, Bildirim geçmişi ve Öğrenci durumu ekranlarında; özet kartları ve CSV tüm kayıtları kapsar. |
 | AppNavigation | Telefonda alt sekme çubuğu, masaüstünde sol menü |
 
 ## Akış
@@ -97,7 +99,7 @@ Kullanıcı kartı, (yönetici) Kurum yönetimi bağlantıları, Şifre değişt
 ### Velilere bildirim (`/notify/absence`, `AbsenceNotifier`)
 - Yalnızca "Gelmedi" öğrenciler; her öğrenci kartında velileri ve onay kutuları (bildirim istemeyen veli soluk ve işaretsiz).
 - Rozet: Bildirilmedi / WhatsApp ✓ / SMS açıldı ✓ / Gönderilemedi. Velisi yoksa "Kayıtlı veli telefonu yok, bu öğrenci atlanır."
-- **WhatsApp ayarlıysa:** alt çubukta "WhatsApp ile gönder (N veli)"; sonuç ve hatalar sayfada listelenir.
+- **WhatsApp ayarlıysa:** alt çubukta "WhatsApp ile gönder (N veli)"; sonuç ve hatalar sayfada listelenir (`DeliveryReportNotice`). Anahtar/şablon/hesap hatasında gönderim durur, kalan veli sayısı yazılır; yöneticiye WhatsApp ayarları bağlantısı, öğretmene "Kurum yöneticisine haber verin." gösterilir. Hiç veli seçilmediyse "Alıcı seçilmedi."
 - **Ayarlı değilse:** düzenlenebilir mesaj + SMS sayacı + örnek mesaj; her öğrenci kartında "SMS uygulamasını aç (N veli)".
 
 ### Dersler ve ders kaydı (`/lessons`, `/lessons/new`, `/lessons/[id]`, `LessonForm`)
@@ -146,11 +148,21 @@ Ad, soyad, cep telefonu (05XX XXX XX XX, "Geçerli bir cep telefonu girin."), ya
 Numara kayıtlıysa: "Bu numara [Ad] adına kayıtlı. Bu veliyi öğrenciye bağlamak ister misiniz?"
 
 ### Kurum yönetimi (`/admin/*`)
+- **Ana sayfa (`/admin`):** başlık altında kurum adı. Özet: aktif dönem kartı (ad ve tarih aralığı, Dönemler'e gider) ile aktif öğrenci, sınıf ve öğretmen sayıları (her biri kendi ekranına gider; telefonda üçü tek satır). Veli bildirim şeridi: WhatsApp bağlıysa yeşil, değilse sarı "SMS ile gidiyor · WhatsApp'ı bağla"; WhatsApp ekranına (`/admin/whatsapp`) gider. Menü üç grupta: Öğrenciler ve sınıflar (Öğrenci durumu, Sınıflar, Okullar), Eğitim (Dönemler, Öğretmenler, Dersler), Kurum ve hesap (WhatsApp, Bildirim geçmişi, Kurum ayarları, Profilim). Satır alt metni kayıt varsa sayıyı ("5 sınıf"), yoksa ne yapılacağını gösterir.
 - **Sınıflar:** ad (benzersiz) + sınıf öğretmeni; öğrencisi olan sınıf silinemez.
+- **Okullar (`/admin/schools`, `/admin/schools/[id]`):** öğrencilerin gittiği okullar ve öğrenci sayıları (pasifler dahil). Okul sayfasında ad düzeltme (başka bir okulla aynı ada denk gelirse birleştirmeye yönlendirir), başka bir okulla birleştirme (öğrenciler taşınır, kayıt silinir; geri alınamaz) ve öğrencisi olmayan okulu silme. Yeni okul yalnızca öğrenci formundan eklenir.
 - **Öğretmenler:** ad, soyad, kullanıcı adı, telefon, şifre, rol, aktif.
 - **Dersler:** ekle / sil; "Örnek dersleri ekle" ile hazır liste.
 - **Bildirim geçmişi:** tür filtresi; kanal (WhatsApp / SMS) ve sonuç; satıra dokununca metin ve hata.
-- **Kurum ayarları:** kurum adı (mesaj sonuna eklenir), WhatsApp bağlantı durumu, KVKK uyarısı.
+- **Kurum ayarları:** kurum adı (mesaj sonuna eklenir), "WhatsApp ayarları" satırı (bağlı / bağlı değil), KVKK uyarısı.
+
+### WhatsApp ayarları (`/admin/whatsapp`, `WhatsAppSettingsForm`, `WhatsAppTestButton`)
+Yalnızca yönetici. Kurum ayarlarındaki "WhatsApp ayarları" satırından açılır; geri → Kurum ayarları.
+- Üstte durum: "WhatsApp bağlı … Son değişiklik: …" (yeşil) veya "WhatsApp bağlı değil …" (sarı).
+- Form: kalıcı erişim anahtarı (parola alanı; kayıtlıysa yalnızca `••••abcd` ipucu, boş bırakılırsa korunur), telefon numarası kimliği (rakam), işletme hesabı kimliği (isteğe bağlı), devamsızlık / duyuru / ödev şablon adları, şablon dili (`tr`), "Gelişmiş" içinde Graph API sürümü. Kaydet → "Kaydedildi."
+- "Bağlantı testi": "Bağlantıyı test et" Meta'dan yalnızca numara bilgisini (ve işletme hesabı kimliği varsa şablon onay durumlarını) okur; sonuç yeşil/kırmızı bilgi kutusunda, ayrıntılar madde madde. Veliye mesaj gitmez.
+- "WhatsApp bağlantısını kaldır" (onay sorar): kayıtlı bilgiler silinir, bildirimler SMS bağlantısına döner.
+- Hatalar: alan altında kısa Türkçe mesaj (ör. "Telefon numarası kimliği yalnızca rakamdan oluşur").
 
 ### Dönemler (`/admin/periods`)
 Aktif dönemin adı ve başlangıç/bitiş tarihleri düzenlenir. Tüm dönemler listesinde durum rozeti (Aktif / Arşiv), tarih aralığı, sınıf ve öğrenci sayısı görünür. “Yeni döneme geç” sihirbazını açar. Arşiv dönemine dokununca dönem özeti açılır.

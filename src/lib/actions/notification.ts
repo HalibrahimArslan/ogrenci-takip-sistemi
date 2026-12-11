@@ -6,7 +6,7 @@ import { requireUser, getInstitutionName } from '../session';
 import { listStudentGuardians, canAccessClassroom } from '../queries';
 import { buildAbsenceMessage, toSingleLine, getBulkNotificationSource } from '../notificationData';
 import { formatShortDate } from '../date';
-import { sendTemplate, isWhatsAppEnabled } from '../whatsapp';
+import { sendTemplate, getWhatsAppConfig } from '../whatsapp';
 import type { User } from '../types';
 
 type NotificationType = 'absence' | 'announcement' | 'homework';
@@ -14,8 +14,12 @@ type NotificationType = 'absence' | 'announcement' | 'homework';
 export interface DeliveryReport {
   sentCount?: number;
   failures?: { firstName: string; error: string }[];
+  /** Ölümcül hata (anahtar, şablon, hesap) nedeniyle gönderim durdurulduysa: neden ve gönderilmeyen alıcı sayısı. */
+  stopped?: { error: string; remainingCount: number };
   message?: string;
 }
+
+const NOT_CONFIGURED = 'WhatsApp ayarlı değil. Yönetici Kurum → WhatsApp ayarları ekranından kurabilir; bu sırada SMS ile gönderebilirsiniz (sayfayı yenileyin).';
 
 function saveNotification(k: User, b: {
   guardianId: number | null; studentId?: number | null; announcementId?: number | null; phone: string; message: string;
@@ -32,7 +36,8 @@ function saveNotification(k: User, b: {
 export async function sendAbsenceWhatsApp(classroomId: number, date: string, _: DeliveryReport, f: FormData): Promise<DeliveryReport> {
   const k = await requireUser();
   if (!canAccessClassroom(k, classroomId)) return { message: 'Bu sınıf için yetkiniz yok.' };
-  if (!isWhatsAppEnabled()) return { message: 'WhatsApp ayarlı değil.' };
+  const config = getWhatsAppConfig();
+  if (!config) return { message: NOT_CONFIGURED };
   const institution = getInstitutionName() ?? '';
   const students = queryAll<{ id: number; firstName: string; lastName: string }>(
     `SELECT o.id, o.first_name, o.last_name FROM attendance_records y JOIN students o ON o.id = y.student_id
@@ -40,23 +45,29 @@ export async function sendAbsenceWhatsApp(classroomId: number, date: string, _: 
     classroomId, date,
   );
   const selected = new Set(f.getAll('guardianIds').map(String));
+  const queue = students.flatMap((o) =>
+    listStudentGuardians(o.id).filter((v) => selected.has(`${o.id}-${v.id}`)).map((v) => ({ o, v })),
+  );
+  if (queue.length === 0) return { message: 'Alıcı seçilmedi. En az bir velinin kutusunu işaretleyin.' };
   let sentCount = 0;
   const failures: { firstName: string; error: string }[] = [];
-  for (const o of students) {
+  let stopped: DeliveryReport['stopped'];
+  for (const [index, { o, v }] of queue.entries()) {
     const fullName = `${o.firstName} ${o.lastName}`;
-    for (const v of listStudentGuardians(o.id)) {
-      if (!selected.has(`${o.id}-${v.id}`)) continue;
-      const result = await sendTemplate(v.phone, 'absence', [toSingleLine(fullName), formatShortDate(date), toSingleLine(institution)]);
-      saveNotification(k, {
-        guardianId: v.id, studentId: o.id, phone: v.phone, message: buildAbsenceMessage(fullName, date, institution), type: 'absence',
-        channel: 'whatsapp', relatedDate: date, result: result.success ? 'sent' : 'failed', error: result.success ? null : result.error,
-      });
-      if (result.success) sentCount++;
-      else failures.push({ firstName: `${v.firstName} ${v.lastName} (${fullName})`, error: result.error });
-    }
+    const result = await sendTemplate(config, v.phone, 'absence', [toSingleLine(fullName), formatShortDate(date), toSingleLine(institution)]);
+    saveNotification(k, {
+      guardianId: v.id, studentId: o.id, phone: v.phone, message: buildAbsenceMessage(fullName, date, institution), type: 'absence',
+      channel: 'whatsapp', relatedDate: date, result: result.success ? 'sent' : 'failed', error: result.success ? null : result.error,
+    });
+    if (result.success) sentCount++;
+    else if (result.fatal) {
+      // Aynı hata sonraki velilerde de olur; boşuna istek atıp kayıt kirletmemek için durdurulur.
+      stopped = { error: result.error, remainingCount: queue.length - index - 1 };
+      break;
+    } else failures.push({ firstName: `${v.firstName} ${v.lastName} (${fullName})`, error: result.error });
   }
   revalidatePath('/', 'layout');
-  return { sentCount, failures };
+  return { sentCount, failures, stopped };
 }
 
 /** Duyuru veya ödevi tüm alıcılara WhatsApp ile gönderir. */
@@ -64,22 +75,28 @@ export async function sendAbsenceWhatsApp(classroomId: number, date: string, _: 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function sendBulkWhatsApp(source: { announcementId?: number; lessonLogId?: number }, _previousState: DeliveryReport): Promise<DeliveryReport> {
   const k = await requireUser();
-  if (!isWhatsAppEnabled()) return { message: 'WhatsApp ayarlı değil.' };
+  const config = getWhatsAppConfig();
+  if (!config) return { message: NOT_CONFIGURED };
   const v = getBulkNotificationSource(source, k);
   if (!v) return { message: 'Kayıt bulunamadı veya yetkiniz yok.' };
+  if (v.recipients.length === 0) return { message: 'Bildirim alacak kayıtlı veli yok.' };
   let sentCount = 0;
   const failures: { firstName: string; error: string }[] = [];
-  for (const a of v.recipients) {
-    const result = await sendTemplate(a.phone, v.type, v.parameters);
+  let stopped: DeliveryReport['stopped'];
+  for (const [index, a] of v.recipients.entries()) {
+    const result = await sendTemplate(config, a.phone, v.type, v.parameters);
     saveNotification(k, {
       guardianId: a.guardianId, announcementId: v.announcementId, phone: a.phone, message: v.message, type: v.type, channel: 'whatsapp',
       result: result.success ? 'sent' : 'failed', error: result.success ? null : result.error,
     });
     if (result.success) sentCount++;
-    else failures.push({ firstName: a.name, error: result.error });
+    else if (result.fatal) {
+      stopped = { error: result.error, remainingCount: v.recipients.length - index - 1 };
+      break;
+    } else failures.push({ firstName: a.name, error: result.error });
   }
   revalidatePath('/', 'layout');
-  return { sentCount, failures };
+  return { sentCount, failures, stopped };
 }
 
 /** SMS bağlantısı açıldığında kayıt tutar (teslimat doğrulanamaz). */

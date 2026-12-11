@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { formatPhone } from '@/lib/validation';
 import { saveUser } from '@/lib/actions/institution';
@@ -13,7 +13,7 @@ import { FieldError, ChipGroup, Card, StickyActionBar, TextField } from './ui';
 export function UserForm({ user, isSelf }: { user?: User; isSelf: boolean }) {
   const [lastResult, action] = useActionState(saveUser.bind(null, user?.id ?? null), undefined);
   const schema = userSchema(user?.id ?? null, isSelf);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     lastResult,
     defaultValue: {
       firstName: user?.firstName ?? '',

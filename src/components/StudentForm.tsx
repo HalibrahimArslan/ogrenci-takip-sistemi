@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { saveStudent } from '@/lib/actions/student';
 import { studentSchema } from '@/lib/schemas';
@@ -21,7 +21,7 @@ export function StudentForm({
   schools: { id: number; name: string; studentCount: number }[];
 }) {
   const [lastResult, action] = useActionState(saveStudent.bind(null, student?.id ?? null), undefined);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     lastResult,
     defaultValue: {
       studentNumber: student?.studentNumber ?? '',

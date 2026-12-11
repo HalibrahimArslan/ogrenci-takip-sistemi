@@ -110,6 +110,11 @@ export function getDailySummary(date: string, classrooms: Classroom[]): Classroo
   });
 }
 
+/** Classes this user can see that have students but no attendance recorded for `date` yet. */
+export function countPendingAttendance(k: User, date: string): number {
+  return getDailySummary(date, listAuthorizedClassrooms(k)).filter((o) => !o.isRecorded && o.classroom.studentCount > 0).length;
+}
+
 export function listAbsentStudents(date: string, classroomIds?: number[]) {
   const filter = classroomIds ? `AND o.class_id IN (${placeholders(classroomIds.length)})` : `AND s.period_id = ${getActivePeriod().id}`;
   return queryAll<{ id: number; firstName: string; lastName: string; classroomName: string; classroomId: number; notificationCount: number }>(
@@ -137,6 +142,42 @@ export function listSchools() {
     `SELECT sc.id, sc.name, (SELECT COUNT(*) FROM students o WHERE o.school_id = sc.id AND o.is_active = 1) AS student_count
      FROM schools sc ORDER BY sc.name COLLATE NOCASE`,
   );
+}
+
+export type SchoolSummary = { id: number; name: string; studentCount: number };
+
+// Counts every student, active or not, so a school with only passive students is never shown as unused.
+const SCHOOL_SUMMARY_SQL = `SELECT sc.id, sc.name, (SELECT COUNT(*) FROM students o WHERE o.school_id = sc.id) AS student_count FROM schools sc`;
+
+/** Schools for the admin screen, with all their students (active and passive). */
+export function listSchoolsWithAllStudents(): SchoolSummary[] {
+  return queryAll<SchoolSummary>(`${SCHOOL_SUMMARY_SQL} ORDER BY sc.name COLLATE NOCASE`);
+}
+
+export function school(id: number): SchoolSummary | undefined {
+  return queryOne<SchoolSummary>(`${SCHOOL_SUMMARY_SQL} WHERE sc.id = ?`, id);
+}
+
+export type InstitutionOverview = {
+  activeStudentCount: number;
+  classroomCount: number;
+  teacherCount: number;
+  schoolCount: number;
+  subjectCount: number;
+};
+
+/** Counts for the admin home: active students and classes of the active period, active teachers, schools, subjects. */
+export function getInstitutionOverview(periodId: number = getActivePeriod().id): InstitutionOverview {
+  return queryOne<InstitutionOverview>(
+    `SELECT
+      (SELECT COUNT(*) FROM students o JOIN classes s ON s.id = o.class_id WHERE s.period_id = ? AND o.is_active = 1) AS active_student_count,
+      (SELECT COUNT(*) FROM classes WHERE period_id = ?) AS classroom_count,
+      (SELECT COUNT(*) FROM users WHERE role = 'teacher' AND is_active = 1) AS teacher_count,
+      (SELECT COUNT(*) FROM schools) AS school_count,
+      (SELECT COUNT(*) FROM subjects) AS subject_count`,
+    periodId,
+    periodId,
+  )!;
 }
 
 export function listSubjects() {

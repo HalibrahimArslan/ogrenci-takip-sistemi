@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 import type { FieldMetadata } from '@conform-to/react';
+import { StickyHeader } from './StickyHeader';
 
 // ---------- Icons (stroke SVG) ----------
 
@@ -17,6 +18,8 @@ const ICON_PATHS = {
   chevronDown: 'm6 9 6 6 6-6',
   calendar: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2',
   plus: 'M12 5v14M5 12h14',
+  cornerDownLeft: 'M20 4v7a4 4 0 0 1-4 4H4M9 10l-5 5 5 5',
+  search: 'm21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16',
   phone:
     'M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z',
   message: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
@@ -24,6 +27,9 @@ const ICON_PATHS = {
   alert: 'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0',
   inbox: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1',
   graduationCap: 'M22 10 12 5 2 10l10 5 10-5ZM6 12v5c3 2 9 2 12 0v-5',
+  chart: 'M3 3v18h18M7 15l4-4 3 3 5-6',
+  layers: 'm12 3 9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5',
+  settings: 'M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;
@@ -38,23 +44,24 @@ export function Icon({ name, className = 'size-5' }: { name: IconName; className
 
 // ---------- Page header ----------
 
+/** Sticky page title bar (design: Figma "Öğrenci Takip – PageHeader"). Styles live in globals.css `page-header`. */
 export function PageHeader({ title, subtitle, backHref, trailing }: { title: string; subtitle?: ReactNode; backHref?: string; trailing?: ReactNode }) {
   return (
-    <header className="mb-4 flex items-start gap-2 md:mb-6">
+    <StickyHeader className="page-header">
       {backHref ? (
-        <Link href={backHref} aria-label="Geri" className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-divider">
-          <Icon name="chevronLeft" className="size-6" />
+        <Link href={backHref} aria-label="Geri" className="page-header-back">
+          <Icon name="chevronLeft" className="size-[22px]" />
         </Link>
       ) : null}
       {/* Title and action wrap: a wide action drops under the title instead of squeezing it. */}
-      <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-3">
-        <div className="min-w-0 flex-[1_1_13rem] pt-1.5">
-          <h1 className="text-2xl/8 font-bold text-balance text-ink md:text-[1.75rem]/9">{title}</h1>
-          {subtitle ? <div className="mt-0.5 text-sm text-muted">{subtitle}</div> : null}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-[1_1_13rem]">
+          <h1 className="line-clamp-2 text-2xl/[1.875rem] font-bold tracking-[-0.015em] text-balance text-ink md:line-clamp-none md:text-3xl/9">{title}</h1>
+          {subtitle ? <div className="mt-0.5 text-sm/5 text-muted">{subtitle}</div> : null}
         </div>
         {trailing ? <div className="shrink-0">{trailing}</div> : null}
       </div>
-    </header>
+    </StickyHeader>
   );
 }
 

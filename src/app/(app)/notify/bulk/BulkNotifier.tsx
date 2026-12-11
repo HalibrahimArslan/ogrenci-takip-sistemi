@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react';
 import { SubmitButton } from '@/components/SubmitButton';
 import { SmsButton } from '@/components/SmsButton';
+import { DeliveryReportNotice } from '@/components/DeliveryReportNotice';
 import { StickyActionBar, Notice, Card, Badge } from '@/components/ui';
 import { sendBulkWhatsApp } from '@/lib/actions/notification';
 
@@ -10,9 +11,10 @@ const BATCH_SIZE = 15;
 type Recipient = { guardianId: number; firstName: string; phone: string };
 
 /** WhatsApp ayarlıysa tek tuşla herkese gönderir; değilse 15'lik partiler halinde SMS uygulamasını açar. */
-export function BulkNotifier({ source, whatsappEnabled, kind, message, announcementId, recipients }: {
+export function BulkNotifier({ source, whatsappEnabled, isAdmin, kind, message, announcementId, recipients }: {
   source: { announcementId?: number; lessonLogId?: number };
   whatsappEnabled: boolean;
+  isAdmin: boolean;
   kind: 'announcement' | 'homework';
   message: string;
   announcementId?: number;
@@ -27,21 +29,7 @@ export function BulkNotifier({ source, whatsappEnabled, kind, message, announcem
     return (
       <form action={action} className="space-y-3">
         <Notice>Mesaj WhatsApp Business üzerinden, onaylı şablonla {recipients.length} veliye otomatik gönderilir.</Notice>
-        {report.message ? <Notice tone="danger">{report.message}</Notice> : null}
-        {report.sentCount !== undefined ? (
-          <Notice tone={report.failures?.length ? 'warning' : 'success'}>
-            {report.sentCount} veliye gönderildi.
-            {report.failures?.length ? (
-              <ul className="mt-1 list-disc pl-5">
-                {report.failures.map((h) => (
-                  <li key={h.firstName}>
-                    {h.firstName}: {h.error}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </Notice>
-        ) : null}
+        <DeliveryReportNotice report={report} isAdmin={isAdmin} />
         <StickyActionBar>
           <SubmitButton pendingLabel="Gönderiliyor…">
             WhatsApp ile gönder ({recipients.length} veli)

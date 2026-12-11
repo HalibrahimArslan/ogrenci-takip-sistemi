@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { SubmitButton } from '@/components/SubmitButton';
 import { FieldError, TextField, Notice } from '@/components/ui';
@@ -12,7 +12,7 @@ export function LoginForm() {
   const [lastResult, action] = useActionState(logIn, undefined);
   const [showPassword, setShowPassword] = useState(false);
   const [showForgotHelp, setShowForgotHelp] = useState(false);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     lastResult,
     defaultValue: { username: '', password: '' },
     onValidate: ({ formData }) => parseWithZod(formData, { schema: loginSchema }),

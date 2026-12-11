@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { SubmitButton } from '@/components/SubmitButton';
 import { FieldError, StickyActionBar, Notice, Card } from '@/components/ui';
@@ -23,7 +23,7 @@ type ListRow = { id: number; no: string; firstName: string; status: AttendanceSt
 /** Tek elle hızlı yoklama: her satırda G / Y / GK / İ, altta tek kaydet butonu. */
 export function AttendanceForm({ classroomId, date, students, isUpdate }: { classroomId: number; date: string; students: ListRow[]; isUpdate: boolean }) {
   const [lastResult, action] = useActionState(saveAttendance.bind(null, classroomId, date), undefined);
-  const [form] = useForm({
+  const [form] = useServerForm({
     lastResult,
     defaultValue: Object.fromEntries(students.map((student) => [`status-${student.id}`, student.status])),
     onValidate: ({ formData }) => parseWithZod(formData, { schema: attendanceSchema }),

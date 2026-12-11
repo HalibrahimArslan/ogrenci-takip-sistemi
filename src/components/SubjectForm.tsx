@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { addSubject } from '@/lib/actions/institution';
 import { subjectSchema } from '@/lib/schemas';
@@ -10,7 +10,8 @@ import { TextField } from './ui';
 
 export function SubjectForm() {
   const [lastResult, action] = useActionState(addSubject, undefined);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
+    successMessage: 'Ders eklendi.',
     lastResult,
     onValidate: ({ formData }) => parseWithZod(formData, { schema: subjectSchema }),
     shouldValidate: 'onBlur',

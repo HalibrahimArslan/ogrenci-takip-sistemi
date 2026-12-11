@@ -8,7 +8,7 @@
 - Veritabanı sunucudaki tek SQLite dosyası (`node:sqlite`, `src/lib/db.ts`). Şema değişikliği = `MIGRATIONS` listesine yeni adım; mevcut veriyi koru.
 - Mobil (React Native/Expo) uygulama kaldırıldı; yeniden ekleme. Uygulama responsive + PWA.
 - **Kurum ≠ okul.** Kurum, uygulamayı kullanan dershanedir (`institution_settings.institution_name`). Öğrencinin `school` alanı gittiği okuldur.
-- Veli bildirimi: WhatsApp Cloud API (`src/lib/whatsapp.ts`, onaylı şablonlar), ayarlı değilse `sms:` bağlantısı. Gizli anahtarlar yalnızca `.env.local`.
+- Veli bildirimi: WhatsApp Cloud API (`src/lib/whatsapp.ts`, onaylı şablonlar), ayarlı değilse `sms:` bağlantısı. WhatsApp bilgileri (erişim anahtarı, kimlikler, şablon adları) yöneticinin `/admin/whatsapp` ekranından veritabanına (`whatsapp_settings`) girilir; env'den okunmaz. Erişim anahtarı istemciye asla gönderilmez, yalnızca maskeli (son 4 karakter) gösterilir; boş bırakılırsa kayıtlı değer korunur.
 - Her Server Action önce `requireUser()` / `requireAdmin()` ile yetki kontrol eder. Öğretmen yalnızca kendi sınıflarını görür.
 - TC, adres ve aile durumu yalnızca yöneticiye, maskeli gösterilir (KVKK).
 - Arayüz metinleri Türkçe ve sade. Tüm kod, dosya, veritabanı ve URL adları İngilizce; yalnızca kullanıcıya görünen metin Türkçe.

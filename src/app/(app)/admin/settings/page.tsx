@@ -1,5 +1,5 @@
 import { InstitutionNameForm } from '@/components/InstitutionNameForm';
-import { Notice, Section, Card, PageHeader } from '@/components/ui';
+import { Notice, Section, Card, PageHeader, ListRow, Icon } from '@/components/ui';
 import { getInstitutionName, requireAdmin } from '@/lib/session';
 import { isWhatsAppEnabled } from '@/lib/whatsapp';
 
@@ -14,14 +14,18 @@ export default async function InstitutionSettingsPage() {
         <InstitutionNameForm name={getInstitutionName() ?? ''} />
       </Card>
       <Section title="Veli bildirimleri" />
-      {isWhatsAppEnabled() ? (
-        <Notice tone="success">WhatsApp Business bağlı. Bildirimler onaylı şablonlarla otomatik gönderilir.</Notice>
-      ) : (
-        <Notice tone="warning">
-          WhatsApp bağlı değil. Veli mesajları telefonunuzun mesaj uygulaması açılarak gönderilir. Mesajların otomatik gitmesini istiyorsanız
-          WhatsApp kurulumu için teknik destek alın.
-        </Notice>
-      )}
+      <Card className="overflow-hidden">
+        <ListRow
+          href="/admin/whatsapp"
+          title="WhatsApp ayarları"
+          subtitle={
+            isWhatsAppEnabled()
+              ? 'Bağlı: bildirimler onaylı şablonlarla otomatik gönderilir.'
+              : 'Bağlı değil: mesajlar telefonun mesaj uygulamasıyla gönderilir. Kurmak için dokunun.'
+          }
+          leading={<Icon name="message" className="size-5 shrink-0 text-primary" />}
+        />
+      </Card>
       <Section title="KVKK" />
       <Notice>
         TC kimlik no, adres ve aile durumu kişisel veridir; yalnızca yöneticiler görür. Kayıtların düzenli yedeğinin alındığından ve uygulamanın

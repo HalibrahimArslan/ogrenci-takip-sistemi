@@ -31,11 +31,6 @@ export default async function AbsenceNotificationPage({ searchParams }: PageProp
   return (
     <div>
       <PageHeader title="Velilere bildirim" subtitle={`${classroom.name} · ${formatShortDate(date)} · ${students.length} öğrenci gelmedi`} backHref="/" />
-      {sp.new ? (
-        <div className="mb-3">
-          <Notice tone="success">Yoklama kaydedildi.</Notice>
-        </div>
-      ) : null}
       {students.length === 0 ? (
         <EmptyState message="Bu tarihte gelmeyen öğrenci yok." />
       ) : (
@@ -44,6 +39,7 @@ export default async function AbsenceNotificationPage({ searchParams }: PageProp
           date={date}
           institutionName={getInstitutionName() ?? ''}
           whatsappEnabled={isWhatsAppEnabled()}
+          isAdmin={k.role === 'admin'}
           students={students.map((o) => ({
             id: o.id,
             firstName: `${o.firstName} ${o.lastName}`,

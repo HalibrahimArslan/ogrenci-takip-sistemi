@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { GuardianForm } from '@/components/GuardianForm';
 import { ConfirmButton } from '@/components/ConfirmButton';
-import { Notice, PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/ui';
 import { removeGuardian } from '@/lib/actions/student';
 import { requireAdmin } from '@/lib/session';
 import { student, listStudentGuardians } from '@/lib/queries';
@@ -17,11 +17,6 @@ export default async function GuardianPage({ params, searchParams }: PageProps<'
   return (
     <div>
       <PageHeader title={guardian ? 'Veliyi düzenle' : 'Veli ekle'} subtitle={`${o.firstName} ${o.lastName}`} backHref={`/students/${o.id}`} />
-      {sp.new ? (
-        <div className="mb-3">
-          <Notice tone="success">Öğrenci kaydedildi. Şimdi velisini ekleyebilirsiniz.</Notice>
-        </div>
-      ) : null}
       <GuardianForm key={guardian?.id ?? 'yeni'} studentId={o.id} guardian={guardian} />
       {guardian ? (
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">

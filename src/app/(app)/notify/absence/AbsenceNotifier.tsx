@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react';
 import { SubmitButton } from '@/components/SubmitButton';
 import { SmsButton } from '@/components/SmsButton';
+import { DeliveryReportNotice } from '@/components/DeliveryReportNotice';
 import { StickyActionBar, Notice, Card, TextArea, Badge } from '@/components/ui';
 import { sendAbsenceWhatsApp } from '@/lib/actions/notification';
 import { formatPhone } from '@/lib/validation';
@@ -19,8 +20,8 @@ function statusBadge(lastResult: string | null, channel: string | null) {
   return <Badge tone="success">SMS açıldı ✓</Badge>;
 }
 
-export function AbsenceNotifier({ classroomId, date, institutionName, whatsappEnabled, students }: {
-  classroomId: number; date: string; institutionName: string; whatsappEnabled: boolean; students: StudentAbsence[];
+export function AbsenceNotifier({ classroomId, date, institutionName, whatsappEnabled, isAdmin, students }: {
+  classroomId: number; date: string; institutionName: string; whatsappEnabled: boolean; isAdmin: boolean; students: StudentAbsence[];
 }) {
   const [report, action] = useActionState(sendAbsenceWhatsApp.bind(null, classroomId, date), {});
   const [selection, setSelection] = useState<Record<string, boolean>>(() =>
@@ -55,21 +56,7 @@ export function AbsenceNotifier({ classroomId, date, institutionName, whatsappEn
         </>
       )}
 
-      {report.message ? <Notice tone="danger">{report.message}</Notice> : null}
-      {report.sentCount !== undefined ? (
-        <Notice tone={report.failures?.length ? 'warning' : 'success'}>
-          {report.sentCount} veliye WhatsApp mesajı gönderildi.
-          {report.failures?.length ? (
-            <ul className="mt-1 list-disc pl-5">
-              {report.failures.map((h) => (
-                <li key={h.firstName}>
-                  {h.firstName}: {h.error}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </Notice>
-      ) : null}
+      <DeliveryReportNotice report={report} isAdmin={isAdmin} />
 
       <h2 className="pt-2 text-lg font-semibold">Alıcılar</h2>
       {students.map((o) => (

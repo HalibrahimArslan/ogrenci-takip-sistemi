@@ -12,6 +12,7 @@ export default async function BulkNotificationPage({ searchParams }: PageProps<'
   const sp = await searchParams;
   const source = { announcementId: Number(sp.announcement) || undefined, lessonLogId: Number(sp.lesson) || undefined };
   const v = getBulkNotificationSource(source, k);
+  const whatsappEnabled = isWhatsAppEnabled();
   const backHref = source.announcementId ? '/announcements' : '/lessons';
   if (!v) {
     return (
@@ -27,14 +28,15 @@ export default async function BulkNotificationPage({ searchParams }: PageProps<'
       <Card className="mb-3 space-y-1 p-4">
         <div className="text-sm font-medium text-muted">Mesaj</div>
         <p className="whitespace-pre-line">{v.message}</p>
-        {!isWhatsAppEnabled() ? <p className="text-xs text-muted">{summarizeSms(v.message)}</p> : null}
+        {!whatsappEnabled ? <p className="text-xs text-muted">{summarizeSms(v.message)}</p> : null}
       </Card>
       {v.recipients.length === 0 ? (
         <EmptyState message="Bildirim alacak kayıtlı veli bulunamadı." icon="users" />
       ) : (
         <BulkNotifier
           source={source}
-          whatsappEnabled={isWhatsAppEnabled()}
+          whatsappEnabled={whatsappEnabled}
+          isAdmin={k.role === 'admin'}
           kind={v.type}
           message={v.message}
           announcementId={v.announcementId ?? undefined}

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { setFlash } from '../flash';
 import { execute, withTransaction } from '../db';
 import { requireUser } from '../session';
 import { isClassroomActive, canAccessClassroom, listClassroomStudents } from '../queries';
@@ -37,6 +38,7 @@ export async function saveAttendance(classroomId: number, date: string, _: Submi
   });
   revalidatePath('/', 'layout');
   // Gelmeyen varsa doğrudan veli bildirimi ekranına geçilir.
-  if (absentCount > 0) redirect(`/notify/absence?class=${classroomId}&date=${date}&new=1`);
-  redirect('/?attendance=saved');
+  await setFlash('Yoklama kaydedildi.');
+  if (absentCount > 0) redirect(`/notify/absence?class=${classroomId}&date=${date}`);
+  redirect('/');
 }

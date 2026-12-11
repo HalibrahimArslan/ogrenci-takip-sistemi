@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { setFlash } from '../flash';
 import { execute, withTransaction } from '../db';
 import { requireUser } from '../session';
 import { getActivePeriod, listAuthorizedClassrooms } from '../queries';
@@ -29,5 +30,6 @@ export async function saveAnnouncement(_: SubmissionResult<string[]> | undefined
     return r.id;
   });
   revalidatePath('/', 'layout');
+  await setFlash('Duyuru kaydedildi. Şimdi velilere gönderebilirsiniz.');
   redirect(`/notify/bulk?announcement=${id}`);
 }

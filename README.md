@@ -24,7 +24,7 @@ npm start            # varsayılan port 3000
 İlk açılışta kurum (dershane) adı ve yönetici hesabı oluşturulur. Veriler SQLite veritabanında saklanır
 (`DB_PATH` ile değiştirilebilir). Telefona PWA olarak kurulabilmesi için uygulama HTTPS ile yayınlanmalıdır.
 
-WhatsApp ile otomatik bildirim için `.env.example` dosyasını `.env.local` olarak kopyalayıp doldurun:
+WhatsApp ile otomatik bildirim için yönetici Kurum → Kurum ayarları → WhatsApp ayarları ekranından bilgileri girer:
 [docs/WHATSAPP.md](docs/WHATSAPP.md).
 
 ## Özellikler
@@ -48,7 +48,7 @@ Kod, dosya, veritabanı ve URL adları İngilizce; yalnızca kullanıcıya gör�
 
 - [Tasarım dokümanı](docs/ARCHITECTURE.md): kararlar, roller, veri modeli, bildirimler, KVKK
 - [Ekranlar](docs/SCREENS.md): tasarım sistemi, ekran düzenleri, doğrulama kuralları
-- [WhatsApp kurulumu](docs/WHATSAPP.md): Meta hesabı, şablonlar, ortam değişkenleri
+- [WhatsApp kurulumu](docs/WHATSAPP.md): Meta hesabı, şablonlar, ekrandan kurulum
 
 ## Klasör yapısı
 
