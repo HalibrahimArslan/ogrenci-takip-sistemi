@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { mergeSchool } from '@/lib/actions/school';
 import { schoolMergeSchema } from '@/lib/schemas';
@@ -11,7 +11,7 @@ import { FieldError } from './ui';
 
 export function SchoolMergeForm({ schoolId, schoolName, options }: { schoolId: number; schoolName: string; options: ComboboxOption[] }) {
   const [lastResult, action] = useActionState(mergeSchool.bind(null, schoolId), undefined);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     lastResult,
     onValidate: ({ formData }) => parseWithZod(formData, { schema: schoolMergeSchema }),
     shouldValidate: 'onBlur',

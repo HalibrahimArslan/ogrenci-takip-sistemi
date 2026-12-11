@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { saveWhatsAppSettings } from '@/lib/actions/institution';
 import { whatsappSettingsSchema } from '@/lib/schemas';
@@ -23,7 +23,7 @@ const DEFAULTS = {
  */
 export function WhatsAppSettingsForm({ settings }: { settings: WhatsAppSettingsDisplay | null }) {
   const [lastResult, action] = useActionState(saveWhatsAppSettings, undefined);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     lastResult,
     defaultValue: {
       accessToken: '',

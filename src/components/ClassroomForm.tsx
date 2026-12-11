@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { saveClassroom } from '@/lib/actions/institution';
 import { classroomSchema } from '@/lib/schemas';
@@ -10,7 +10,7 @@ import { ChipGroup, FieldError, TextField } from './ui';
 
 export function ClassroomForm({ classroom, teachers }: { classroom?: { id: number; name: string; homeroomTeacherId: number | null }; teachers: { id: number; firstName: string }[] }) {
   const [lastResult, action] = useActionState(saveClassroom.bind(null, classroom?.id ?? null), undefined);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     lastResult,
     defaultValue: { name: classroom?.name ?? '', teacherId: classroom?.homeroomTeacherId ? String(classroom.homeroomTeacherId) : '' },
     onValidate: ({ formData }) => parseWithZod(formData, { schema: classroomSchema }),

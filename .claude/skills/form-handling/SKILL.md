@@ -54,7 +54,7 @@ export async function saveClassroom(id: number | null, _: SubmissionResult<strin
 ```tsx
 'use client';
 const [lastResult, action] = useActionState(saveClassroom.bind(null, id), undefined);
-const [form, fields] = useForm({
+const [form, fields] = useServerForm({                    // from '@/hooks/useServerForm', not Conform's useForm
   lastResult,
   defaultValue: { name: classroom?.name ?? '' },          // strings, as they would appear in the input
   onValidate: ({ formData }) => parseWithZod(formData, { schema: classroomSchema }),
@@ -73,6 +73,8 @@ return (
 
 - Pass `field={fields.x}` to `TextField`, `TextArea` and `ChipGroup`. They take `name`, `id`, `form`, default value, error and the remount `key` from it, and wire `aria-invalid` / `aria-describedby` to the error. Do not also pass `name` or `error`.
 - Always show `form.errors` (whole-form errors) once, above the submit button.
+- Use `useServerForm` instead of Conform's `useForm`. React 19 resets a form after its action finishes; on an error reply this hook writes the submitted values back so the user's input survives (password fields are never refilled). Plain `useForm` empties every field when the server rejects the form.
+- Show form errors inline (`FieldError`), never as a toast.
 - Keep `noValidate`: Conform validates; browser bubbles would duplicate the messages.
 - Forms must still work without JavaScript: keep `action={action}` and real `<input>` names; never make submit depend on client state.
 - **Dates:** never `<input type="date">`. Use `DateField` from `src/components/DateField.tsx` (Turkish calendar popover, submits `YYYY-MM-DD`): `<DateField label="Başlangıç" field={fields.startDate} min="2026-01-01" max={today} />`. In the schema keep dates as `z.iso.date()` strings (or `z.string().regex(/^\d{4}-\d{2}-\d{2}$/)`) so client and server see the same value.

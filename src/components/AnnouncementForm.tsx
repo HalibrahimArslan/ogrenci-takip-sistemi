@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { saveAnnouncement } from '@/lib/actions/announcement';
 import { announcementSchema } from '@/lib/schemas';
@@ -11,7 +11,7 @@ import { FieldError, TextField, StickyActionBar, ChipGroup, Card, TextArea } fro
 
 export function AnnouncementForm({ classrooms, isAdmin, institutionName, whatsappEnabled }: { classrooms: { id: number; name: string }[]; isAdmin: boolean; institutionName: string; whatsappEnabled: boolean }) {
   const [lastResult, action] = useActionState(saveAnnouncement, undefined);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     lastResult,
     defaultValue: { title: '', body: '', classroomIds: classrooms.length === 1 && !isAdmin ? [String(classrooms[0].id)] : [] },
     onValidate: ({ formData }) => parseWithZod(formData, { schema: announcementSchema }),
