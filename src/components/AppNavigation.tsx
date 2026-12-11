@@ -16,18 +16,43 @@ function getInitials(name: string) {
   return letters.join('').toLocaleUpperCase('tr-TR');
 }
 
-/**
- * The active period's years as plain text after the institution name: "26/27" when the period spans two calendar
- * years (2026–2027), just "26" when it does not. Smaller than the name so the name stays the focus.
- */
-function YearMark({ years, size }: { years?: { start: number; end: number }; size: 'phone' | 'desktop' }) {
+/** "26/27" for a period spanning 2026–2027, "26" for one inside a single year; null when the years are unknown. */
+function getPeriodYears(years?: { start: number; end: number }) {
   if (!years || !Number.isFinite(years.start)) return null;
   const start = String(years.start % 100).padStart(2, '0');
   const end = years.end !== years.start && Number.isFinite(years.end) ? String(years.end % 100).padStart(2, '0') : null;
-  return (
-    <span aria-hidden="true" className="year-mark">
-      <span className={`font-extrabold tracking-[-0.04em] text-primary ${size === 'phone' ? 'text-base' : 'text-lg'}`}>{start}</span>
-      {end ? <span className={`ml-px font-bold tracking-[-0.02em] text-muted ${size === 'phone' ? 'text-xs' : 'text-sm'}`}>/{end}</span> : null}
+  return { start, end, spoken: end ? `${years.start}–${years.end}` : String(years.start) };
+}
+
+/**
+ * Period chip: "Dönem 26/27" (the start year bold in the brand colour, "/27" quieter). Falls back to the period name
+ * when the years are unknown. Admins get a link to period management; teachers see plain text.
+ */
+function PeriodChip({ periodName, years, isAdmin, compact = false }: { periodName: string; years?: { start: number; end: number }; isAdmin: boolean; compact?: boolean }) {
+  const y = getPeriodYears(years);
+  const content = (
+    <>
+      {!compact ? <Icon name="calendar" className="size-4 text-muted" /> : null}
+      {!compact ? <span className="text-muted">Dönem</span> : null}
+      {y ? (
+        <span className="year-mark">
+          <span className="text-[15px] font-extrabold tracking-[-0.03em] text-primary">{y.start}</span>
+          {y.end ? <span className="ml-px text-xs font-bold text-muted">/{y.end}</span> : null}
+        </span>
+      ) : (
+        periodName
+      )}
+      {isAdmin ? <Icon name="chevronRight" className="size-4 text-muted" /> : null}
+    </>
+  );
+  const label = `Aktif dönem: ${periodName}${y ? ` (${y.spoken})` : ''}`;
+  return isAdmin ? (
+    <Link href="/admin/periods" className="period-chip period-chip-link" aria-label={`${label}. Dönemleri yönet`}>
+      {content}
+    </Link>
+  ) : (
+    <span className="period-chip" title={label}>
+      {content}
     </span>
   );
 }
@@ -81,21 +106,16 @@ export function AppNavigation({
         <div className="flex h-13 items-center gap-2 pr-1.5 pl-4">
           <Link href="/" className="flex min-w-0 flex-1 items-center rounded-field">
             <span className="min-w-0">
-              {/* Institution name first and largest; the period's years sit to its right. */}
-              <span className="flex min-w-0 items-baseline gap-2">
-                <span className="truncate text-lg/6 font-extrabold tracking-[-0.02em] text-ink">{institutionName}</span>
-                <YearMark years={periodYears} size="phone" />
-              </span>
+              <span className="block truncate text-lg/6 font-extrabold tracking-[-0.02em] text-ink">{institutionName}</span>
               {pendingLabel ? (
                 <span className="flex items-center gap-1.5 truncate text-xs font-medium text-late">
                   <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-late" />
                   {pendingLabel}
                 </span>
-              ) : (
-                <span className="block truncate text-xs text-muted">Dönem: {periodName}</span>
-              )}
+              ) : null}
             </span>
           </Link>
+          <PeriodChip periodName={periodName} years={periodYears} isAdmin={isAdmin} compact />
           <UserMenu variant="avatar" userName={userName} initials={initials} roleLabel={roleLabel} />
         </div>
       </header>
@@ -103,24 +123,12 @@ export function AppNavigation({
       {/* Tablet and desktop: identity + period | student search (lg+) | today's status (xl+) + account menu. */}
       <header className="mx-auto hidden w-full max-w-[1680px] items-center gap-4 px-6 pt-5 pb-3 md:flex">
         <div className="flex min-w-0 items-center gap-3">
-          {/* Institution name first and largest; the period's years sit to its right. */}
-          <Link href="/" className="flex min-w-0 items-baseline gap-2.5 rounded-field">
+          {/* Institution name first and largest; the period chip ("Dönem 26/27") sits to its right. */}
+          <Link href="/" className="flex min-w-0 items-center rounded-field">
             <span className="truncate text-[22px]/7 font-extrabold tracking-[-0.025em] text-ink">{institutionName}</span>
-            <YearMark years={periodYears} size="desktop" />
           </Link>
           <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
-          {isAdmin ? (
-            <Link href="/admin/periods" className="period-chip period-chip-link" aria-label={`Aktif dönem: ${periodName}. Dönemleri yönet`}>
-              <Icon name="calendar" className="size-4 text-muted" />
-              <span className="text-muted">Dönem</span> {periodName}
-              <Icon name="chevronRight" className="size-4 text-muted" />
-            </Link>
-          ) : (
-            <span className="period-chip">
-              <Icon name="calendar" className="size-4 text-muted" />
-              <span className="text-muted">Dönem</span> {periodName}
-            </span>
-          )}
+          <PeriodChip periodName={periodName} years={periodYears} isAdmin={isAdmin} />
         </div>
         <div className="hidden min-w-0 flex-1 justify-center px-2 lg:flex">
           <StudentSearchField />
