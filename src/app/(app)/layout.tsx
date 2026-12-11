@@ -17,8 +17,8 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
       <a href="#icerik" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-field focus:bg-white focus:px-4 focus:py-2 focus:shadow">
         İçeriğe geç
       </a>
-      <AppNavigation items={navItems} institutionName={getInstitutionName() ?? ''} periodName={getActivePeriod().name} userName={`${k.firstName} ${k.lastName}`}>
-        <main id="icerik" className="min-w-0 flex-1 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-0 md:pt-3 md:pb-12">
+      <AppNavigation items={navItems} institutionName={getInstitutionName() ?? ''} periodName={getActivePeriod().name} userName={`${k.firstName} ${k.lastName}`} isAdmin={admin}>
+        <main id="icerik" className="min-w-0 flex-1 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-0 md:pt-3 md:pb-12">
           {children}
         </main>
       </AppNavigation>
