@@ -88,10 +88,6 @@ summary:focus-visible {
 @utility brand-mark {
   @apply inline-flex shrink-0 items-center justify-center bg-primary text-white;
 }
-/* Year brand mark ("26/27"): plain text, no background; the digits themselves are the mark. */
-@utility year-mark {
-  @apply inline-flex shrink-0 items-baseline leading-none whitespace-nowrap tabular-nums;
-}
 @utility avatar {
   @apply inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-[13px] font-semibold text-white;
 }
@@ -104,6 +100,24 @@ summary:focus-visible {
 }
 @utility header-search {
   @apply h-11 w-full rounded-full border border-transparent bg-white pr-10 pl-10 text-[15px] text-ink shadow-card placeholder:text-muted focus:border-primary focus:outline-2 focus:outline-primary-soft [&::-webkit-search-cancel-button]:hidden;
+}
+/* Panel that opens to the right of the rail's "Ara" item: slides in from the rail and fades up. */
+@utility rail-search-panel {
+  @apply absolute top-0 left-full z-30 ml-4 w-80 origin-left rounded-card bg-white p-3 shadow-menu;
+  animation: rail-search-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+@keyframes rail-search-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @utility header-search-kbd {
   @apply pointer-events-none absolute top-1/2 right-3 inline-flex h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-md border border-line px-1.5 font-sans text-xs font-medium text-muted;

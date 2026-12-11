@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon, type IconName } from './ui';
 import { UserMenu } from './UserMenu';
-import { StudentSearchField } from './StudentSearchField';
+import { StudentSearchMenu } from './StudentSearchMenu';
 
 export type NavItem = { href: string; label: string; icon: IconName };
 
@@ -16,36 +16,21 @@ function getInitials(name: string) {
   return letters.join('').toLocaleUpperCase('tr-TR');
 }
 
-/** "26/27" for a period spanning 2026–2027, "26" for one inside a single year; null when the years are unknown. */
-function getPeriodYears(years?: { start: number; end: number }) {
-  if (!years || !Number.isFinite(years.start)) return null;
-  const start = String(years.start % 100).padStart(2, '0');
-  const end = years.end !== years.start && Number.isFinite(years.end) ? String(years.end % 100).padStart(2, '0') : null;
-  return { start, end, spoken: end ? `${years.start}–${years.end}` : String(years.start) };
-}
-
 /**
- * Period chip: "Dönem 26/27" (the start year bold in the brand colour, "/27" quieter). Falls back to the period name
- * when the years are unknown. Admins get a link to period management; teachers see plain text.
+ * Period chip: "Dönem Aralık 2026 – Eylül 2027" in plain text (compact on phones: "Ara 2026 – Eyl 2027").
+ * Falls back to the period name when no range is given. Admins get a link to period management; teachers see plain text.
  */
-function PeriodChip({ periodName, years, isAdmin, compact = false }: { periodName: string; years?: { start: number; end: number }; isAdmin: boolean; compact?: boolean }) {
-  const y = getPeriodYears(years);
+function PeriodChip({ periodName, range, isAdmin, compact = false }: { periodName: string; range?: { label: string; shortLabel: string }; isAdmin: boolean; compact?: boolean }) {
+  const text = range ? (compact ? range.shortLabel : range.label) : periodName;
   const content = (
     <>
       {!compact ? <Icon name="calendar" className="size-4 text-muted" /> : null}
       {!compact ? <span className="text-muted">Dönem</span> : null}
-      {y ? (
-        <span className="year-mark">
-          <span className="text-[15px] font-extrabold tracking-[-0.03em] text-primary">{y.start}</span>
-          {y.end ? <span className="ml-px text-xs font-bold text-muted">/{y.end}</span> : null}
-        </span>
-      ) : (
-        periodName
-      )}
+      <span className="tabular-nums">{text}</span>
       {isAdmin ? <Icon name="chevronRight" className="size-4 text-muted" /> : null}
     </>
   );
-  const label = `Aktif dönem: ${periodName}${y ? ` (${y.spoken})` : ''}`;
+  const label = `Aktif dönem: ${periodName}${range ? `, ${range.label}` : ''}`;
   return isAdmin ? (
     <Link href="/admin/periods" className="period-chip period-chip-link" aria-label={`${label}. Dönemleri yönet`}>
       {content}
@@ -62,7 +47,7 @@ function isActive(path: string, href: string) {
 }
 
 /**
- * App shell. Tablet and desktop: identity strip (institution, period chip, student search, today's status, account menu)
+ * App shell. Tablet and desktop: identity strip (institution, period chip, today's status, account menu)
  * on the page background and a floating pill rail on the left, with the page filling the remaining width.
  * Phones: thin identity bar on top and a bottom tab bar.
  */
@@ -70,7 +55,7 @@ export function AppNavigation({
   items,
   institutionName,
   periodName,
-  periodYears,
+  periodRange,
   userName,
   isAdmin,
   todayLabel,
@@ -81,8 +66,8 @@ export function AppNavigation({
   institutionName: string;
   /** Name of the active period, shown under the institution name. */
   periodName: string;
-  /** Calendar years of the active period, shown as "26/27" in the brand mark. */
-  periodYears?: { start: number; end: number };
+  /** Month-year range of the active period for the period chip, e.g. "Aralık 2026 – Eylül 2027" and "Ara 2026 – Eyl 2027". */
+  periodRange?: { label: string; shortLabel: string };
   userName: string;
   /** Admins get a period chip that links to period management; teachers see it as plain text. */
   isAdmin: boolean;
@@ -115,12 +100,12 @@ export function AppNavigation({
               ) : null}
             </span>
           </Link>
-          <PeriodChip periodName={periodName} years={periodYears} isAdmin={isAdmin} compact />
+          <PeriodChip periodName={periodName} range={periodRange} isAdmin={isAdmin} compact />
           <UserMenu variant="avatar" userName={userName} initials={initials} roleLabel={roleLabel} />
         </div>
       </header>
 
-      {/* Tablet and desktop: identity + period | student search (lg+) | today's status (xl+) + account menu. */}
+      {/* Tablet and desktop: identity + period | today's status (xl+) + account menu. Student search lives in the rail. */}
       <header className="mx-auto hidden w-full max-w-[1680px] items-center gap-4 px-6 pt-5 pb-3 md:flex">
         <div className="flex min-w-0 items-center gap-3">
           {/* Institution name first and largest; the period chip ("Dönem 26/27") sits to its right. */}
@@ -128,12 +113,9 @@ export function AppNavigation({
             <span className="truncate text-[22px]/7 font-extrabold tracking-[-0.025em] text-ink">{institutionName}</span>
           </Link>
           <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
-          <PeriodChip periodName={periodName} years={periodYears} isAdmin={isAdmin} />
+          <PeriodChip periodName={periodName} range={periodRange} isAdmin={isAdmin} />
         </div>
-        <div className="hidden min-w-0 flex-1 justify-center px-2 lg:flex">
-          <StudentSearchField />
-        </div>
-        <div className="ml-auto flex shrink-0 items-center gap-3 lg:ml-0">
+        <div className="ml-auto flex shrink-0 items-center gap-3">
           {pendingLabel ? (
             <Link href="/#sinif-yoklamalari" className="today-status today-status-pending hidden xl:inline-flex">
               <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-late" />
@@ -152,8 +134,10 @@ export function AppNavigation({
       <div className="mx-auto flex w-full max-w-[1680px] items-start md:gap-6 md:px-6">
         <nav
           aria-label="Ana menü"
-          className="sticky top-5 hidden w-[96px] shrink-0 flex-col items-center gap-2 rounded-[48px] bg-white px-2 py-4 shadow-[0_4px_20px_rgba(17,24,39,0.08)] md:flex"
+          className="sticky top-5 z-30 hidden w-[96px] shrink-0 flex-col items-center gap-2 rounded-[48px] bg-white px-2 py-4 shadow-[0_4px_20px_rgba(17,24,39,0.08)] md:flex"
         >
+          <StudentSearchMenu />
+          <span aria-hidden="true" className="my-0.5 h-px w-10 bg-divider" />
           {items.map((item) => {
             const active = isActive(path, item.href);
             return (

@@ -1,7 +1,7 @@
 import { AppNavigation, type NavItem } from '@/components/AppNavigation';
 import { requireUser, getInstitutionName } from '@/lib/session';
 import { getActivePeriod, countPendingAttendance } from '@/lib/queries';
-import { getToday, formatLongDate } from '@/lib/date';
+import { getToday, formatLongDate, formatMonthYearRange } from '@/lib/date';
 
 export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const k = await requireUser();
@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
         items={navItems}
         institutionName={getInstitutionName() ?? ''}
         periodName={period.name}
-        periodYears={{ start: Number(period.startDate.slice(0, 4)), end: Number(period.endDate.slice(0, 4)) }}
+        periodRange={{ label: formatMonthYearRange(period.startDate, period.endDate), shortLabel: formatMonthYearRange(period.startDate, period.endDate, true) }}
         userName={`${k.firstName} ${k.lastName}`}
         isAdmin={admin}
         todayLabel={formatLongDate(today)}
