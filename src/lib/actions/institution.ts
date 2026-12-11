@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { setFlash } from '../flash';
 import { queryOne, execute } from '../db';
 import { hashPassword, requireAdmin } from '../session';
 import { getActivePeriod, isClassroomActive } from '../queries';
@@ -26,6 +27,7 @@ export async function saveClassroom(id: number | null, _: SubmissionResult<strin
   if (id) execute('UPDATE classes SET name = ?, homeroom_teacher_id = ? WHERE id = ?', name, teacher, id);
   else execute('INSERT INTO classes (period_id, name, homeroom_teacher_id) VALUES (?, ?, ?)', period.id, name, teacher);
   revalidatePath('/', 'layout');
+  await setFlash('Sınıf kaydedildi.');
   redirect('/admin/classes');
 }
 
@@ -37,6 +39,7 @@ export async function deleteClassroom(id: number) {
   if (enrollmentCount || lessonCount) redirect(`/admin/classes?edit=${id}&error=${enrollmentCount ? 'student' : 'lesson'}`);
   execute('DELETE FROM classes WHERE id = ?', id);
   revalidatePath('/', 'layout');
+  await setFlash('Sınıf silindi.');
   redirect('/admin/classes');
 }
 
@@ -56,6 +59,7 @@ export async function addSubject(_: SubmissionResult<string[]> | undefined, f: F
 export async function addSampleSubjects() {
   await requireAdmin();
   for (const d of SAMPLE_SUBJECTS) execute('INSERT OR IGNORE INTO subjects (name) VALUES (?)', d);
+  await setFlash('Örnek dersler eklendi.');
   revalidatePath('/', 'layout');
 }
 
@@ -63,6 +67,7 @@ export async function deleteSubject(id: number) {
   await requireAdmin();
   if (queryOne('SELECT id FROM lesson_logs WHERE subject_id = ?', id)) return;
   execute('DELETE FROM subjects WHERE id = ?', id);
+  await setFlash('Ders silindi.');
   revalidatePath('/', 'layout');
 }
 
@@ -92,6 +97,7 @@ export async function saveUser(id: number | null, _: SubmissionResult<string[]> 
     );
   }
   revalidatePath('/', 'layout');
+  await setFlash(id ? 'Kullanıcı bilgileri kaydedildi.' : 'Kullanıcı hesabı açıldı.');
   redirect('/admin/teachers');
 }
 
@@ -139,6 +145,7 @@ export async function saveWhatsAppSettings(_: SubmissionResult<string[]> | undef
 export async function removeWhatsAppSettings() {
   await requireAdmin();
   execute('DELETE FROM whatsapp_settings WHERE id = 1');
+  await setFlash('WhatsApp bağlantısı kaldırıldı. Bildirimler SMS ile gidecek.');
   revalidatePath('/', 'layout');
 }
 

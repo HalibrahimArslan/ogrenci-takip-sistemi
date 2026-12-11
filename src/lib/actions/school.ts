@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { setFlash } from '../flash';
 import { parseWithZod } from '@conform-to/zod/v4';
 import type { SubmissionResult } from '@conform-to/react';
 import { queryOne, execute, withTransaction } from '../db';
@@ -42,6 +43,7 @@ export async function mergeSchool(id: number, _: SubmissionResult<string[]> | un
     execute('DELETE FROM schools WHERE id = ?', id);
   });
   revalidatePath('/', 'layout');
+  await setFlash('Okullar birleştirildi.');
   redirect(`/admin/schools/${targetId}`);
 }
 
@@ -51,5 +53,6 @@ export async function deleteSchool(id: number) {
   if (queryOne('SELECT id FROM students WHERE school_id = ?', id)) return;
   execute('DELETE FROM schools WHERE id = ?', id);
   revalidatePath('/', 'layout');
+  await setFlash('Okul silindi.');
   redirect('/admin/schools');
 }

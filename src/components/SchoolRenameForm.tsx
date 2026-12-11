@@ -1,6 +1,7 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
+import { toast } from 'sonner';
 import type { SubmissionResult } from '@conform-to/react';
 import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
@@ -10,11 +11,14 @@ import { SubmitButton } from './SubmitButton';
 import { FieldError, TextField } from './ui';
 
 /**
- * The action state lives here so "Kaydedildi." survives a rename; the Conform form below is keyed by the saved name,
- * because Conform keeps its first defaultValue and would otherwise put the old spelling back into the field.
+ * The action state lives here so the success toast fires once per rename; the Conform form below is keyed by the
+ * saved name, because Conform keeps its first defaultValue and would otherwise put the old spelling back into the field.
  */
 export function SchoolRenameForm({ schoolId, name }: { schoolId: number; name: string }) {
   const [lastResult, action] = useActionState(renameSchool.bind(null, schoolId), undefined);
+  useEffect(() => {
+    if (lastResult?.status === 'success') toast.success('Okul adı kaydedildi.');
+  }, [lastResult]);
   return <RenameFields key={name} name={name} action={action} lastResult={lastResult} />;
 }
 
@@ -34,11 +38,6 @@ function RenameFields({ name, action, lastResult }: { name: string; action: (for
         <SubmitButton className="mt-7">Kaydet</SubmitButton>
       </div>
       <FieldError id={form.errorId}>{form.errors?.[0]}</FieldError>
-      {lastResult?.status === 'success' ? (
-        <p role="status" className="mt-1.5 text-[13px] text-muted">
-          Kaydedildi.
-        </p>
-      ) : null}
     </form>
   );
 }

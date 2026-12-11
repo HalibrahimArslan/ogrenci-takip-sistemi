@@ -6,11 +6,12 @@ import { parseWithZod } from '@conform-to/zod/v4';
 import { saveInstitutionName } from '@/lib/actions/institution';
 import { institutionNameSchema } from '@/lib/schemas';
 import { SubmitButton } from './SubmitButton';
-import { FieldError, Notice, TextField } from './ui';
+import { FieldError, TextField } from './ui';
 
 export function InstitutionNameForm({ name }: { name: string }) {
   const [lastResult, action] = useActionState(saveInstitutionName, undefined);
   const [form, fields] = useServerForm({
+    successMessage: 'Kurum adı kaydedildi.',
     lastResult,
     defaultValue: { institutionName: name },
     onValidate: ({ formData }) => parseWithZod(formData, { schema: institutionNameSchema }),
@@ -21,7 +22,6 @@ export function InstitutionNameForm({ name }: { name: string }) {
     <form id={form.id} action={action} onSubmit={form.onSubmit} className="space-y-4" noValidate>
       <TextField label="Kurum adı" field={fields.institutionName} hint="Veli mesajlarının sonuna eklenir." />
       <FieldError id={form.errorId}>{form.errors?.[0]}</FieldError>
-      {lastResult?.status === 'success' ? <Notice tone="success">Kaydedildi.</Notice> : null}
       <SubmitButton>Kaydet</SubmitButton>
     </form>
   );

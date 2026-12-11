@@ -75,6 +75,10 @@ return (
 - Always show `form.errors` (whole-form errors) once, above the submit button.
 - Use `useServerForm` instead of Conform's `useForm`. React 19 resets a form after its action finishes; on an error reply this hook writes the submitted values back so the user's input survives (password fields are never refilled). Plain `useForm` empties every field when the server rejects the form.
 - Show form errors inline (`FieldError`), never as a toast.
+- Success feedback is a toast (sonner, `AppToaster` in the app layout), never an inline "Kaydedildi." notice:
+  - form stays on the page → `useServerForm({ successMessage: 'Ders eklendi.', … })`;
+  - action redirects or only revalidates → `await setFlash('Sınıf kaydedildi.')` (from `src/lib/flash.ts`) right before `redirect()` / at the end.
+  - Keep messages generic: the flash cookie is readable in the browser, so no student or guardian names.
 - Keep `noValidate`: Conform validates; browser bubbles would duplicate the messages.
 - Forms must still work without JavaScript: keep `action={action}` and real `<input>` names; never make submit depend on client state.
 - **Dates:** never `<input type="date">`. Use `DateField` from `src/components/DateField.tsx` (Turkish calendar popover, submits `YYYY-MM-DD`): `<DateField label="Başlangıç" field={fields.startDate} min="2026-01-01" max={today} />`. In the schema keep dates as `z.iso.date()` strings (or `z.string().regex(/^\d{4}-\d{2}-\d{2}$/)`) so client and server see the same value.

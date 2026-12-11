@@ -11,6 +11,7 @@ import { TextField } from './ui';
 export function SubjectForm() {
   const [lastResult, action] = useActionState(addSubject, undefined);
   const [form, fields] = useServerForm({
+    successMessage: 'Ders eklendi.',
     lastResult,
     onValidate: ({ formData }) => parseWithZod(formData, { schema: subjectSchema }),
     shouldValidate: 'onBlur',

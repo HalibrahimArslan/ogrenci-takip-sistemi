@@ -6,11 +6,12 @@ import { parseWithZod } from '@conform-to/zod/v4';
 import { changePassword } from '@/lib/actions/session';
 import { passwordChangeSchema } from '@/lib/schemas';
 import { SubmitButton } from './SubmitButton';
-import { FieldError, Notice, TextField } from './ui';
+import { FieldError, TextField } from './ui';
 
 export function PasswordForm() {
   const [lastResult, action] = useActionState(changePassword, undefined);
   const [form, fields] = useServerForm({
+    successMessage: 'Şifreniz değiştirildi.',
     lastResult,
     defaultValue: { currentPassword: '', newPassword: '', passwordConfirmation: '' },
     onValidate: ({ formData }) => parseWithZod(formData, { schema: passwordChangeSchema }),
@@ -23,7 +24,6 @@ export function PasswordForm() {
       <TextField label="Yeni şifre" field={fields.newPassword} type="password" autoComplete="new-password" hint="En az 8 karakter" />
       <TextField label="Yeni şifre (tekrar)" field={fields.passwordConfirmation} type="password" autoComplete="new-password" />
       <FieldError id={form.errorId}>{form.errors?.[0]}</FieldError>
-      {lastResult?.initialValue === null ? <Notice tone="success">Şifreniz değiştirildi.</Notice> : null}
       <SubmitButton>Şifreyi değiştir</SubmitButton>
     </form>
   );

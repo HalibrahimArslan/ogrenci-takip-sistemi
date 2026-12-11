@@ -2,6 +2,8 @@ import { AppNavigation, type NavItem } from '@/components/AppNavigation';
 import { requireUser, getInstitutionName } from '@/lib/session';
 import { getActivePeriod, countPendingAttendance } from '@/lib/queries';
 import { getToday, formatLongDate, formatMonthYearRange } from '@/lib/date';
+import { AppToaster } from '@/components/AppToaster';
+import { readFlash } from '@/lib/flash';
 
 export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const k = await requireUser();
@@ -34,6 +36,7 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
           {children}
         </main>
       </AppNavigation>
+      <AppToaster flash={await readFlash()} />
     </div>
   );
 }

@@ -1,15 +1,14 @@
 import Link from 'next/link';
 import { PeriodForm } from '@/components/PeriodForm';
-import { Badge, Card, Icon, ListRow, Notice, PageHeader, Section } from '@/components/ui';
+import { Badge, Card, Icon, ListRow, PageHeader, Section } from '@/components/ui';
 import { requireAdmin } from '@/lib/session';
 import { getActivePeriod, listPeriods } from '@/lib/queries';
 import { formatShortDate } from '@/lib/date';
 
 export const metadata = { title: 'Dönemler' };
 
-export default async function PeriodsPage({ searchParams }: PageProps<'/admin/periods'>) {
+export default async function PeriodsPage() {
   await requireAdmin();
-  const sp = await searchParams;
   const isActive = getActivePeriod();
   const rows = listPeriods();
   return (
@@ -24,11 +23,6 @@ export default async function PeriodsPage({ searchParams }: PageProps<'/admin/pe
           </Link>
         }
       />
-      {sp.rollover ? (
-        <div className="mb-4">
-          <Notice tone="success">Yeni döneme geçildi. Önceki dönem arşive alındı.</Notice>
-        </div>
-      ) : null}
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-x-8">
         <section aria-label="Aktif dönem">
           <Section title="Aktif dönem" />

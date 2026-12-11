@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useForm } from '@conform-to/react';
+import { toast } from 'sonner';
 
 type UseFormOptions<Schema extends Record<string, unknown>, FormValue, FormError> = NonNullable<Parameters<typeof useForm<Schema, FormValue, FormError>>[0]>;
 
@@ -38,12 +39,23 @@ function restoreFields(form: HTMLFormElement, submitted: Record<string, unknown>
  * (e.g. "Bu TC ile kayıtlı bir öğrenci var.") every field would go back to its default and the user's input is lost.
  * After such a reply the submitted values are written back into the fields and the server errors stay.
  * Password fields are never refilled, and secrets are kept out of replies with `hideFields`.
+ * With `successMessage`, an accepted submission shows a success toast; errors always stay inline.
  */
 export function useServerForm<Schema extends Record<string, unknown>, FormValue = Schema, FormError = string[]>(
-  options: UseFormOptions<Schema, FormValue, FormError>,
+  options: UseFormOptions<Schema, FormValue, FormError> & {
+    /** Toast shown when the server accepts a submission and the form stays on the page (redirects use `setFlash`). */
+    successMessage?: string;
+  },
 ) {
-  const [form, fields] = useForm<Schema, FormValue, FormError>(options);
+  const { successMessage, ...formOptions } = options;
+  const [form, fields] = useForm<Schema, FormValue, FormError>(formOptions);
   const { lastResult } = options;
+
+  useEffect(() => {
+    if (successMessage && lastResult?.status === 'success') toast.success(successMessage);
+    // Only a new reply should toast, not a changed message text.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastResult]);
   const formId = form.id;
   // React's reset makes Conform hand out new field keys, which remounts the inputs with their old defaults.
   // Restoring again whenever the key changes covers that second render.

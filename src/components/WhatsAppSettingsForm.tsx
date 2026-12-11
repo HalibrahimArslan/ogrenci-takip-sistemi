@@ -7,7 +7,7 @@ import { saveWhatsAppSettings } from '@/lib/actions/institution';
 import { whatsappSettingsSchema } from '@/lib/schemas';
 import type { WhatsAppSettingsDisplay } from '@/lib/whatsapp';
 import { SubmitButton } from './SubmitButton';
-import { FieldError, Notice, TextField } from './ui';
+import { FieldError, TextField } from './ui';
 
 const DEFAULTS = {
   apiVersion: 'v27.0',
@@ -24,6 +24,7 @@ const DEFAULTS = {
 export function WhatsAppSettingsForm({ settings }: { settings: WhatsAppSettingsDisplay | null }) {
   const [lastResult, action] = useActionState(saveWhatsAppSettings, undefined);
   const [form, fields] = useServerForm({
+    successMessage: 'WhatsApp ayarları kaydedildi. Bağlantıyı test edebilirsiniz.',
     lastResult,
     defaultValue: {
       accessToken: '',
@@ -83,7 +84,6 @@ export function WhatsAppSettingsForm({ settings }: { settings: WhatsAppSettingsD
       </details>
 
       <FieldError id={form.errorId}>{form.errors?.[0]}</FieldError>
-      {lastResult?.status === 'success' ? <Notice tone="success">Kaydedildi. Aşağıdan bağlantıyı test edebilirsiniz.</Notice> : null}
       <SubmitButton>Kaydet</SubmitButton>
     </form>
   );

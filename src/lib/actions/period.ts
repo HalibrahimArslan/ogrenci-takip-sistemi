@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { setFlash } from '../flash';
 import { execute, queryAll, withTransaction } from '../db';
 import { requireAdmin } from '../session';
 import { getActivePeriod } from '../queries';
@@ -84,6 +85,7 @@ export async function rollOverToNewPeriod(_: SubmissionResult<string[]> | undefi
     }
   });
   revalidatePath('/', 'layout');
-  redirect('/admin/periods?rollover=done');
+  await setFlash('Yeni döneme geçildi. Önceki dönem arşive alındı.');
+  redirect('/admin/periods');
 }
 

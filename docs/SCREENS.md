@@ -53,6 +53,7 @@ Yoklama durumları yalnızca renkle değil harfle de ayrılır (G, Y, GK, İ).
 | MaskedValue | TC ve adresi maskeli gösterir, "Göster" ile kısa süre açar |
 | SmsButton | Telefonun mesaj uygulamasını alıcı ve metin dolu açar, kaydını tutar |
 | EmptyState | İkon + cümle + (varsa) eylem |
+| AppToaster | Başarı bildirimleri sonner toast'ı olarak: telefonda altta (sekme çubuğunun üstünde), masaüstünde sağ altta, 3,5 sn. Sayfada kalan formlar `useServerForm({ successMessage })`, yönlenen işlemler `setFlash()` ile gösterir. Form hataları toast olmaz, alanın yanında kalır. Mesajlarda kişisel veri olmaz. |
 | Pagination | Uzun listelerin altında, sayfa başına 25 kayıt. "120 öğrenci içinden 26–50" sayacı; telefonda ‹ 2 / 5 ›, masaüstünde sayfa numaraları. Sayfa URL'de (`?page=2`); filtre, arama ya da sıralama değişince 1. sayfaya dönülür. Öğrenciler, Dersler, Duyurular, Bildirim geçmişi ve Öğrenci durumu ekranlarında; özet kartları ve CSV tüm kayıtları kapsar. |
 | AppNavigation | Telefonda alt sekme çubuğu, masaüstünde sol menü |
 

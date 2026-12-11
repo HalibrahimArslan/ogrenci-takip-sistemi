@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { setFlash } from '../flash';
 import { queryOne, execute, withTransaction } from '../db';
 import { requireAdmin } from '../session';
 import { isClassroomActive } from '../queries';
@@ -45,6 +46,7 @@ export async function saveStudent(id: number | null, _: SubmissionResult<string[
       }
     });
     revalidatePath('/', 'layout');
+    await setFlash('Öğrenci bilgileri kaydedildi.');
     redirect(`/students/${id}`);
   }
   const r = withTransaction(() => {
@@ -57,12 +59,15 @@ export async function saveStudent(id: number | null, _: SubmissionResult<string[
   });
   revalidatePath('/', 'layout');
   // Yeni öğrenciden sonra veli eklemeye geçilir.
-  redirect(`/students/${r.id}/guardian?new=1`);
+  await setFlash('Öğrenci kaydedildi. Şimdi velisini ekleyebilirsiniz.');
+  redirect(`/students/${r.id}/guardian`);
 }
 
 export async function setStudentActive(id: number) {
   await requireAdmin();
   execute('UPDATE students SET is_active = 1 - is_active WHERE id = ?', id);
+  const nowActive = queryOne<{ isActive: number }>('SELECT is_active FROM students WHERE id = ?', id)?.isActive === 1;
+  await setFlash(nowActive ? 'Öğrenci yeniden aktif edildi.' : 'Öğrenci pasife alındı.');
   revalidatePath('/', 'layout');
 }
 
@@ -95,6 +100,7 @@ export async function saveGuardian(studentId: number, guardianId: number | null,
     });
   }
   revalidatePath('/', 'layout');
+  await setFlash('Veli kaydedildi.');
   redirect(`/students/${studentId}`);
 }
 
@@ -106,5 +112,6 @@ export async function removeGuardian(studentId: number, guardianId: number) {
     execute('DELETE FROM guardians WHERE id = ? AND NOT EXISTS (SELECT 1 FROM student_guardians WHERE guardian_id = ?)', guardianId, guardianId);
   });
   revalidatePath('/', 'layout');
+  await setFlash('Veli kaldırıldı.');
   redirect(`/students/${studentId}`);
 }

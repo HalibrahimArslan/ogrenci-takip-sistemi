@@ -7,12 +7,13 @@ import { updatePeriod } from '@/lib/actions/period';
 import { periodSchema } from '@/lib/schemas';
 import { DateField } from './DateField';
 import { SubmitButton } from './SubmitButton';
-import { FieldError, Notice, TextField } from './ui';
+import { FieldError, TextField } from './ui';
 
 /** Edits the active period's name and dates. */
 export function PeriodForm({ period }: { period: { name: string; startDate: string; endDate: string } }) {
   const [lastResult, action] = useActionState(updatePeriod, undefined);
   const [form, fields] = useServerForm({
+    successMessage: 'Dönem bilgileri kaydedildi.',
     lastResult,
     defaultValue: period,
     onValidate: ({ formData }) => parseWithZod(formData, { schema: periodSchema }),
@@ -27,7 +28,6 @@ export function PeriodForm({ period }: { period: { name: string; startDate: stri
         <DateField label="Bitiş" field={fields.endDate} min={fields.startDate.value} />
       </div>
       <FieldError id={form.errorId}>{form.errors?.[0]}</FieldError>
-      {lastResult?.status === 'success' ? <Notice tone="success">Dönem bilgileri kaydedildi.</Notice> : null}
       <SubmitButton>Kaydet</SubmitButton>
     </form>
   );

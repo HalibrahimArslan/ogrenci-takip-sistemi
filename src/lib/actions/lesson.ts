@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { setFlash } from '../flash';
 import { queryOne, execute } from '../db';
 import { requireUser } from '../session';
 import { isClassroomActive } from '../queries';
@@ -39,6 +40,7 @@ export async function saveLessonLog(id: number | null, _: SubmissionResult<strin
   }
   revalidatePath('/', 'layout');
   // Ödev girildiyse ve kullanıcı istediyse velilere bildirim ekranına geç.
+  await setFlash(id ? 'Ders kaydı güncellendi.' : 'Ders kaydı eklendi.');
   if (v.homework && v.notifyHomework) redirect(`/notify/bulk?lesson=${lessonLogId}`);
   redirect('/lessons');
 }
@@ -48,5 +50,6 @@ export async function deleteLessonLog(id: number) {
   if (!canEditLessonLog(k.id, k.role === 'admin', id)) return;
   execute('DELETE FROM lesson_logs WHERE id = ?', id);
   revalidatePath('/', 'layout');
+  await setFlash('Ders kaydı silindi.');
   redirect('/lessons');
 }

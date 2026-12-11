@@ -162,3 +162,20 @@ select.field {
 select.field::-ms-expand {
   display: none;
 }
+
+/* Success toasts (sonner, AppToaster): app colours, radius and font. */
+[data-sonner-toaster] {
+  --normal-bg: white;
+  --normal-text: var(--color-ink);
+  --normal-border: var(--color-divider);
+  --border-radius: var(--radius-field);
+  font-family: var(--font-sans);
+}
+[data-sonner-toast][data-type='success'] [data-icon] {
+  color: var(--color-present);
+}
+[data-sonner-toast] [data-title] {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
