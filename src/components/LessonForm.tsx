@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { saveLessonLog } from '@/lib/actions/lesson';
 import { lessonLogSchema } from '@/lib/schemas';
@@ -19,7 +19,7 @@ export function LessonForm({ lesson, classrooms, subjects, today, previousTopic,
   readOnly?: boolean;
 }) {
   const [lastResult, action] = useActionState(saveLessonLog.bind(null, lesson?.id ?? null), undefined);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     lastResult,
     defaultValue: {
       date: lesson?.date ?? today,

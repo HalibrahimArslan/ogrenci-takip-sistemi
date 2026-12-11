@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { formatPhone } from '@/lib/validation';
 import { saveGuardian } from '@/lib/actions/student';
@@ -13,7 +13,7 @@ import { FieldError, TextField, StickyActionBar, Notice, ChipGroup, Card } from 
 
 export function GuardianForm({ studentId, guardian }: { studentId: number; guardian?: Guardian }) {
   const [lastResult, action] = useActionState(saveGuardian.bind(null, studentId, guardian?.id ?? null), undefined);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     lastResult,
     defaultValue: {
       firstName: guardian?.firstName ?? '',

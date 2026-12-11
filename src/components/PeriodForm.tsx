@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { updatePeriod } from '@/lib/actions/period';
 import { periodSchema } from '@/lib/schemas';
@@ -12,7 +12,7 @@ import { FieldError, Notice, TextField } from './ui';
 /** Edits the active period's name and dates. */
 export function PeriodForm({ period }: { period: { name: string; startDate: string; endDate: string } }) {
   const [lastResult, action] = useActionState(updatePeriod, undefined);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     lastResult,
     defaultValue: period,
     onValidate: ({ formData }) => parseWithZod(formData, { schema: periodSchema }),

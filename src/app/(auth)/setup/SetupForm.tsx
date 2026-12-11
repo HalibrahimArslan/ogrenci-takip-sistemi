@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { SubmitButton } from '@/components/SubmitButton';
 import { FieldError, TextField, Card } from '@/components/ui';
@@ -10,7 +10,7 @@ import { completeSetup } from '@/lib/actions/session';
 
 export function SetupForm() {
   const [lastResult, action] = useActionState(completeSetup, undefined);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     lastResult,
     defaultValue: { institutionName: '', firstName: '', lastName: '', username: '', password: '', passwordConfirmation: '' },
     onValidate: ({ formData }) => parseWithZod(formData, { schema: setupSchema }),

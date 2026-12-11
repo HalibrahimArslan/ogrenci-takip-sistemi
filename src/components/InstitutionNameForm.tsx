@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { saveInstitutionName } from '@/lib/actions/institution';
 import { institutionNameSchema } from '@/lib/schemas';
@@ -10,7 +10,7 @@ import { FieldError, Notice, TextField } from './ui';
 
 export function InstitutionNameForm({ name }: { name: string }) {
   const [lastResult, action] = useActionState(saveInstitutionName, undefined);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     lastResult,
     defaultValue: { institutionName: name },
     onValidate: ({ formData }) => parseWithZod(formData, { schema: institutionNameSchema }),

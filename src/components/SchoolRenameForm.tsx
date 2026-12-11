@@ -1,7 +1,8 @@
 'use client';
 
 import { useActionState } from 'react';
-import { useForm, type SubmissionResult } from '@conform-to/react';
+import type { SubmissionResult } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { renameSchool } from '@/lib/actions/school';
 import { schoolRenameSchema } from '@/lib/schemas';
@@ -18,7 +19,7 @@ export function SchoolRenameForm({ schoolId, name }: { schoolId: number; name: s
 }
 
 function RenameFields({ name, action, lastResult }: { name: string; action: (formData: FormData) => void; lastResult: SubmissionResult<string[]> | undefined }) {
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     // On success the reply carries the typed text; the field should show the saved spelling (`name`) instead.
     lastResult: lastResult?.status === 'success' ? undefined : lastResult,
     defaultValue: { name },

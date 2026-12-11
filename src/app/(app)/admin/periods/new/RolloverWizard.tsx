@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { useForm } from '@conform-to/react';
+import { useServerForm } from '@/hooks/useServerForm';
 import { parseWithZod } from '@conform-to/zod/v4';
 import { DateField } from '@/components/DateField';
 import { rollOverToNewPeriod } from '@/lib/actions/period';
@@ -31,7 +31,7 @@ export function RolloverWizard({ currentName, suggestedStart, suggestedEnd, clas
   students: Student[];
 }) {
   const [lastResult, action, pending] = useActionState(rollOverToNewPeriod, undefined);
-  const [form, fields] = useForm({
+  const [form, fields] = useServerForm({
     lastResult,
     defaultValue: {
       name: '',
