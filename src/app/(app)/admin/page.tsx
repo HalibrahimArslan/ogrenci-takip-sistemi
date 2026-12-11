@@ -42,8 +42,9 @@ export default async function InstitutionPage() {
     {
       title: 'Kurum ve hesap',
       items: [
+        { href: '/admin/whatsapp', title: 'WhatsApp', subtitle: whatsApp ? 'Bağlı · ayarlar, bağlantı testi' : 'Bağlı değil · bilgileri girin', icon: 'phone' },
         { href: '/admin/notifications', title: 'Bildirim geçmişi', subtitle: 'WhatsApp ve SMS kayıtları', icon: 'message' },
-        { href: '/admin/settings', title: 'Kurum ayarları', subtitle: 'Kurum adı, veli bildirimleri, KVKK', icon: 'settings' },
+        { href: '/admin/settings', title: 'Kurum ayarları', subtitle: 'Kurum adı, KVKK', icon: 'settings' },
         { href: '/profile', title: 'Profilim', subtitle: 'Şifre değiştir, çıkış', icon: 'user' },
       ],
     },
@@ -80,7 +81,7 @@ export default async function InstitutionPage() {
 
       {/* Parent notification channel: the one setting that changes how every message goes out. */}
       <Link
-        href="/admin/settings"
+        href="/admin/whatsapp"
         className={`mt-3 flex min-h-14 items-center gap-3 rounded-card px-4 py-3 transition-colors ${
           whatsApp ? 'bg-present-soft hover:bg-green-100' : 'bg-late-soft hover:bg-amber-100'
         }`}
