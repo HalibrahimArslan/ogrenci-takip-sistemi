@@ -101,6 +101,18 @@ export const periodRolloverSchema = periodSchema.extend({
   confirmed: z.boolean().optional(),
 });
 
+export const schoolRenameSchema = z.object({
+  name: z
+    .string({ error: 'Okul adını girin.' })
+    .trim()
+    .min(3, { error: 'Okul adı en az 3 harf olmalı.' })
+    .max(100, { error: 'Okul adı en fazla 100 karakter olabilir.' }),
+});
+
+export const schoolMergeSchema = z.object({
+  targetId: z.number({ error: 'Birleştirilecek okulu seçin.' }).int().positive({ error: 'Birleştirilecek okulu seçin.' }),
+});
+
 export const studentSchema = z.object({
   studentNumber: z.string({ error: 'Öğrenci numarasını girin.' }).transform(digitsOnly)
     .refine((value) => /^\d{1,6}$/.test(value), { error: 'Öğrenci numarasını girin.' }),

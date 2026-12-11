@@ -139,6 +139,20 @@ export function listSchools() {
   );
 }
 
+export type SchoolSummary = { id: number; name: string; studentCount: number };
+
+// Counts every student, active or not, so a school with only passive students is never shown as unused.
+const SCHOOL_SUMMARY_SQL = `SELECT sc.id, sc.name, (SELECT COUNT(*) FROM students o WHERE o.school_id = sc.id) AS student_count FROM schools sc`;
+
+/** Schools for the admin screen, with all their students (active and passive). */
+export function listSchoolsWithAllStudents(): SchoolSummary[] {
+  return queryAll<SchoolSummary>(`${SCHOOL_SUMMARY_SQL} ORDER BY sc.name COLLATE NOCASE`);
+}
+
+export function school(id: number): SchoolSummary | undefined {
+  return queryOne<SchoolSummary>(`${SCHOOL_SUMMARY_SQL} WHERE sc.id = ?`, id);
+}
+
 export function listSubjects() {
   return queryAll<{ id: number; name: string }>('SELECT * FROM subjects ORDER BY name');
 }
