@@ -21,8 +21,7 @@ export default async function SchoolPage({ params }: PageProps<'/admin/schools/[
     <div>
       <PageHeader title={current.name} subtitle={countText} backHref="/admin/schools" />
       <Card className="p-4">
-        {/* key: after a rename the field shows the saved spelling */}
-        <SchoolRenameForm key={current.name} schoolId={id} name={current.name} />
+        <SchoolRenameForm schoolId={id} name={current.name} />
       </Card>
 
       {others.length > 0 ? (
