@@ -7,6 +7,7 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const k = await requireUser();
   const admin = k.role === 'admin';
   const today = getToday();
+  const period = getActivePeriod();
   const navItems: NavItem[] = [
     { href: '/', label: admin ? 'Panel' : 'Bugün', icon: 'home' },
     { href: '/students', label: 'Öğrenciler', icon: 'users' },
@@ -22,7 +23,8 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
       <AppNavigation
         items={navItems}
         institutionName={getInstitutionName() ?? ''}
-        periodName={getActivePeriod().name}
+        periodName={period.name}
+        periodYears={{ start: Number(period.startDate.slice(0, 4)), end: Number(period.endDate.slice(0, 4)) }}
         userName={`${k.firstName} ${k.lastName}`}
         isAdmin={admin}
         todayLabel={formatLongDate(today)}

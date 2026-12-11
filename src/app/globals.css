@@ -88,6 +88,10 @@ summary:focus-visible {
 @utility brand-mark {
   @apply inline-flex shrink-0 items-center justify-center bg-primary text-white;
 }
+/* Year brand mark ("26/27"): plain text, no background; the digits themselves are the mark. */
+@utility year-mark {
+  @apply inline-flex shrink-0 items-baseline leading-none whitespace-nowrap tabular-nums;
+}
 @utility avatar {
   @apply inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-[13px] font-semibold text-white;
 }

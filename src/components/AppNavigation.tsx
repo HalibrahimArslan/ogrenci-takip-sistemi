@@ -16,6 +16,30 @@ function getInitials(name: string) {
   return letters.join('').toLocaleUpperCase('tr-TR');
 }
 
+/**
+ * Brand mark showing the active period's years as plain text, side by side: "26/27" when the period spans two calendar years
+ * (2026–2027), just "26" when it does not. Falls back to the cap icon when years are unknown.
+ */
+function YearMark({ years, size }: { years?: { start: number; end: number }; size: 'phone' | 'desktop' }) {
+  const box = size === 'phone' ? 'size-9 rounded-[11px]' : 'size-11 rounded-[13px]';
+  if (!years || !Number.isFinite(years.start)) {
+    return (
+      <span className={`brand-mark ${box}`}>
+        <Icon name="graduationCap" className={size === 'phone' ? 'size-5' : 'size-6'} />
+      </span>
+    );
+  }
+  const start = String(years.start % 100).padStart(2, '0');
+  const end = years.end !== years.start && Number.isFinite(years.end) ? String(years.end % 100).padStart(2, '0') : null;
+  // Plain text, no filled box: "26/27" side by side — the start year large in the brand colour, "/27" quieter.
+  return (
+    <span aria-hidden="true" className="year-mark">
+      <span className={`font-extrabold tracking-[-0.05em] text-primary ${size === 'phone' ? 'text-xl' : 'text-[26px]'}`}>{start}</span>
+      {end ? <span className={`ml-0.5 font-bold tracking-[-0.03em] text-muted ${size === 'phone' ? 'text-sm' : 'text-base'}`}>/{end}</span> : null}
+    </span>
+  );
+}
+
 function isActive(path: string, href: string) {
   return href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
 }
@@ -29,6 +53,7 @@ export function AppNavigation({
   items,
   institutionName,
   periodName,
+  periodYears,
   userName,
   isAdmin,
   todayLabel,
@@ -39,6 +64,8 @@ export function AppNavigation({
   institutionName: string;
   /** Name of the active period, shown under the institution name. */
   periodName: string;
+  /** Calendar years of the active period, shown as "26/27" in the brand mark. */
+  periodYears?: { start: number; end: number };
   userName: string;
   /** Admins get a period chip that links to period management; teachers see it as plain text. */
   isAdmin: boolean;
@@ -61,9 +88,7 @@ export function AppNavigation({
       <header className="pt-[env(safe-area-inset-top)] md:hidden">
         <div className="flex h-13 items-center gap-2 pr-1.5 pl-4">
           <Link href="/" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-field">
-            <span className="brand-mark size-8 rounded-[10px]">
-              <Icon name="graduationCap" className="size-[18px]" />
-            </span>
+            <YearMark years={periodYears} size="phone" />
             <span className="min-w-0">
               <span className="block truncate text-[15px]/5 font-semibold text-ink">{institutionName}</span>
               {pendingLabel ? (
@@ -84,9 +109,7 @@ export function AppNavigation({
       <header className="mx-auto hidden w-full max-w-[1680px] items-center gap-4 px-6 pt-5 pb-3 md:flex">
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/" className="flex min-w-0 items-center gap-3 rounded-field">
-            <span className="brand-mark size-10 rounded-xl">
-              <Icon name="graduationCap" className="size-[22px]" />
-            </span>
+            <YearMark years={periodYears} size="desktop" />
             <span className="truncate text-[17px]/6 font-bold tracking-[-0.01em] text-ink">{institutionName}</span>
           </Link>
           <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
