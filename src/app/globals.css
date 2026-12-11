@@ -21,6 +21,7 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --radius-card: 20px;
   --radius-field: 10px;
+  --shadow-card: 0 1px 3px rgb(17 24 39 / 0.08);
 }
 
 html {
@@ -44,7 +45,7 @@ summary:focus-visible {
 
 /* Shared component utilities */
 @utility card {
-  @apply rounded-card bg-white shadow-[0_1px_3px_rgba(17,24,39,0.08)];
+  @apply rounded-card bg-white shadow-card;
 }
 @utility btn {
   @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-field px-4 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50;
@@ -69,6 +70,17 @@ summary:focus-visible {
 }
 @utility chip {
   @apply inline-flex min-h-10 cursor-pointer items-center rounded-full border border-line bg-white px-3.5 text-sm font-semibold text-gray-700 select-none has-checked:border-primary has-checked:bg-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-primary;
+}
+/* Page header: sticky on scroll; absorbs <main>'s top padding so it can sit flush under the safe area.
+   Transparent at the top; translucent page background, blur and a hairline once content scrolls under it. */
+@utility page-header {
+  @apply sticky top-0 z-10 -mx-4 mb-1 -mt-[calc(1rem+env(safe-area-inset-top))] flex items-center gap-3 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 transition-[background-color,box-shadow] duration-200 motion-reduce:transition-none md:mx-0 md:-mt-3 md:mb-3 md:px-0 md:pt-3;
+  &[data-scrolled] {
+    @apply bg-surface-muted/85 shadow-[inset_0_-1px_0_var(--color-line)] backdrop-blur-md;
+  }
+}
+@utility page-header-back {
+  @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-ink shadow-card transition-colors hover:bg-primary-soft hover:text-primary;
 }
 @utility list-row {
   @apply flex min-h-14 items-center gap-3 border-b border-divider px-4 py-2 last:border-b-0;

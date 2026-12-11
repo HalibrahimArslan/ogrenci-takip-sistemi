@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 import type { FieldMetadata } from '@conform-to/react';
+import { StickyHeader } from './StickyHeader';
 
 // ---------- Icons (stroke SVG) ----------
 
@@ -38,23 +39,24 @@ export function Icon({ name, className = 'size-5' }: { name: IconName; className
 
 // ---------- Page header ----------
 
+/** Sticky page title bar (design: Figma "Öğrenci Takip – PageHeader"). Styles live in globals.css `page-header`. */
 export function PageHeader({ title, subtitle, backHref, trailing }: { title: string; subtitle?: ReactNode; backHref?: string; trailing?: ReactNode }) {
   return (
-    <header className="mb-4 flex items-start gap-2 md:mb-6">
+    <StickyHeader className="page-header">
       {backHref ? (
-        <Link href={backHref} aria-label="Geri" className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-divider">
-          <Icon name="chevronLeft" className="size-6" />
+        <Link href={backHref} aria-label="Geri" className="page-header-back">
+          <Icon name="chevronLeft" className="size-[22px]" />
         </Link>
       ) : null}
       {/* Title and action wrap: a wide action drops under the title instead of squeezing it. */}
-      <div className="flex min-w-0 flex-1 flex-wrap items-start gap-x-3 gap-y-3">
-        <div className="min-w-0 flex-[1_1_13rem] pt-1.5">
-          <h1 className="text-2xl/8 font-bold text-balance text-ink md:text-[1.75rem]/9">{title}</h1>
-          {subtitle ? <div className="mt-0.5 text-sm text-muted">{subtitle}</div> : null}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-[1_1_13rem]">
+          <h1 className="line-clamp-2 text-2xl/[1.875rem] font-bold tracking-[-0.015em] text-balance text-ink md:line-clamp-none md:text-3xl/9">{title}</h1>
+          {subtitle ? <div className="mt-0.5 text-sm/5 text-muted">{subtitle}</div> : null}
         </div>
         {trailing ? <div className="shrink-0">{trailing}</div> : null}
       </div>
-    </header>
+    </StickyHeader>
   );
 }
 
