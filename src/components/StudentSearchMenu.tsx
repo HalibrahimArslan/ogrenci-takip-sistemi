@@ -76,8 +76,21 @@ export function StudentSearchMenu() {
             <Icon name="search" className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-muted" />
             <input ref={inputRef} id={`${panelId}-q`} name="q" type="search" placeholder="Ad, soyad veya öğrenci no" autoComplete="off" enterKeyHint="search" className="header-search" />
           </Form>
-          <p className="mt-2 px-1 text-xs text-muted">
-            Enter ile aranır · <kbd className="font-sans font-semibold">/</kbd> ile açılır · Esc ile kapanır
+          <p className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-xs text-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="key-cap" aria-label="Enter">
+                <Icon name="cornerDownLeft" className="size-3" />
+              </kbd>
+              ara
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="key-cap">/</kbd>
+              aç
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <kbd className="key-cap">Esc</kbd>
+              kapat
+            </span>
           </p>
         </div>
       ) : null}
