@@ -27,7 +27,9 @@ function PeriodChip({ periodName, range, isAdmin, compact = false }: { periodNam
       {!compact ? <Icon name="calendar" className="size-4 text-muted" /> : null}
       {!compact ? <span className="text-muted">Dönem</span> : null}
       <span className="tabular-nums">{text}</span>
-      {isAdmin ? <Icon name="chevronRight" className="size-4 text-muted" /> : null}
+      {/* The chevron glyph sits in the middle of its 16px box; the negative margins pull it in so the visible
+          space matches the calendar side (14px to the edge, 8px to the text). */}
+      {isAdmin ? <Icon name="chevronRight" className="-mr-1 -ml-1 size-4 text-muted" /> : null}
     </>
   );
   const label = `Aktif dönem: ${periodName}${range ? `, ${range.label}` : ''}`;

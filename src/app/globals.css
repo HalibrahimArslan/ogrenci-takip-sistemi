@@ -96,7 +96,7 @@ summary:focus-visible {
 }
 @utility period-chip-link {
   /* 44px hit area around the 32px chip. */
-  @apply pr-2 transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 hover:border-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
+  @apply transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 hover:border-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
 }
 @utility header-search {
   @apply h-11 w-full rounded-full border border-transparent bg-white pr-10 pl-10 text-[15px] text-ink shadow-card placeholder:text-muted focus:border-primary focus:outline-2 focus:outline-primary-soft [&::-webkit-search-cancel-button]:hidden;
