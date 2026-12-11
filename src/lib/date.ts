@@ -31,6 +31,18 @@ export function formatLongDate(iso: string): string {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${DAYS[d.getUTCDay()]}`;
 }
 
+/** Aralık 2026 – Eylül 2027 (short: Ara 2026 – Eyl 2027); a single month-year when both dates fall in the same month. */
+export function formatMonthYearRange(startIso: string, endIso: string, short = false): string {
+  const monthYear = (iso: string) => {
+    const [y, m] = iso.split('-').map(Number);
+    const month = MONTHS[m - 1] ?? '';
+    return `${short ? month.slice(0, 3) : month} ${y}`;
+  };
+  const start = monthYear(startIso);
+  const end = monthYear(endIso);
+  return start === end ? start : `${start} – ${end}`;
+}
+
 /** 10.12.2026 */
 export function formatShortDate(iso: string): string {
   const [y, m, d] = iso.split('-');

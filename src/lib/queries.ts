@@ -110,6 +110,11 @@ export function getDailySummary(date: string, classrooms: Classroom[]): Classroo
   });
 }
 
+/** Classes this user can see that have students but no attendance recorded for `date` yet. */
+export function countPendingAttendance(k: User, date: string): number {
+  return getDailySummary(date, listAuthorizedClassrooms(k)).filter((o) => !o.isRecorded && o.classroom.studentCount > 0).length;
+}
+
 export function listAbsentStudents(date: string, classroomIds?: number[]) {
   const filter = classroomIds ? `AND o.class_id IN (${placeholders(classroomIds.length)})` : `AND s.period_id = ${getActivePeriod().id}`;
   return queryAll<{ id: number; firstName: string; lastName: string; classroomName: string; classroomId: number; notificationCount: number }>(
