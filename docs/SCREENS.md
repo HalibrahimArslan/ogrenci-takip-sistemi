@@ -146,6 +146,7 @@ Ad, soyad, cep telefonu (05XX XXX XX XX, "Geçerli bir cep telefonu girin."), ya
 Numara kayıtlıysa: "Bu numara [Ad] adına kayıtlı. Bu veliyi öğrenciye bağlamak ister misiniz?"
 
 ### Kurum yönetimi (`/admin/*`)
+- **Ana sayfa (`/admin`):** başlık altında kurum adı. Özet: aktif dönem kartı (ad ve tarih aralığı, Dönemler'e gider) ile aktif öğrenci, sınıf ve öğretmen sayıları (her biri kendi ekranına gider; telefonda üçü tek satır). Veli bildirim şeridi: WhatsApp bağlıysa yeşil, değilse sarı "SMS ile gidiyor · WhatsApp'ı bağla"; Kurum ayarları'na gider. Menü üç grupta: Öğrenciler ve sınıflar (Öğrenci durumu, Sınıflar, Okullar), Eğitim (Dönemler, Öğretmenler, Dersler), Kurum ve hesap (Bildirim geçmişi, Kurum ayarları, Profilim). Satır alt metni kayıt varsa sayıyı ("5 sınıf"), yoksa ne yapılacağını gösterir.
 - **Sınıflar:** ad (benzersiz) + sınıf öğretmeni; öğrencisi olan sınıf silinemez.
 - **Okullar (`/admin/schools`, `/admin/schools/[id]`):** öğrencilerin gittiği okullar ve öğrenci sayıları (pasifler dahil). Okul sayfasında ad düzeltme (başka bir okulla aynı ada denk gelirse birleştirmeye yönlendirir), başka bir okulla birleştirme (öğrenciler taşınır, kayıt silinir; geri alınamaz) ve öğrencisi olmayan okulu silme. Yeni okul yalnızca öğrenci formundan eklenir.
 - **Öğretmenler:** ad, soyad, kullanıcı adı, telefon, şifre, rol, aktif.

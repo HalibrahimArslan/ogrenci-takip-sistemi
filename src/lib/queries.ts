@@ -153,6 +153,28 @@ export function school(id: number): SchoolSummary | undefined {
   return queryOne<SchoolSummary>(`${SCHOOL_SUMMARY_SQL} WHERE sc.id = ?`, id);
 }
 
+export type InstitutionOverview = {
+  activeStudentCount: number;
+  classroomCount: number;
+  teacherCount: number;
+  schoolCount: number;
+  subjectCount: number;
+};
+
+/** Counts for the admin home: active students and classes of the active period, active teachers, schools, subjects. */
+export function getInstitutionOverview(periodId: number = getActivePeriod().id): InstitutionOverview {
+  return queryOne<InstitutionOverview>(
+    `SELECT
+      (SELECT COUNT(*) FROM students o JOIN classes s ON s.id = o.class_id WHERE s.period_id = ? AND o.is_active = 1) AS active_student_count,
+      (SELECT COUNT(*) FROM classes WHERE period_id = ?) AS classroom_count,
+      (SELECT COUNT(*) FROM users WHERE role = 'teacher' AND is_active = 1) AS teacher_count,
+      (SELECT COUNT(*) FROM schools) AS school_count,
+      (SELECT COUNT(*) FROM subjects) AS subject_count`,
+    periodId,
+    periodId,
+  )!;
+}
+
 export function listSubjects() {
   return queryAll<{ id: number; name: string }>('SELECT * FROM subjects ORDER BY name');
 }
