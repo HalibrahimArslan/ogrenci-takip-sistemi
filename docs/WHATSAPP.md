@@ -24,7 +24,7 @@ Gönder'e kullanıcı basar.
 ## Şablonlar
 
 Dil: **Türkçe (`tr`)**, kategori: **Utility (Hizmet)**. Parametreler sırayla `{{1}}`, `{{2}}`… olmalıdır.
-Şablon adları `.env` içinden değiştirilebilir.
+Şablon adları WhatsApp ayarları ekranından değiştirilebilir.
 
 | Ad | Gövde metni | Parametreler |
 | --- | --- | --- |
@@ -35,21 +35,45 @@ Dil: **Türkçe (`tr`)**, kategori: **Utility (Hizmet)**. Parametreler sırayla 
 Meta, promosyon içeren metinleri "Marketing" kategorisine alabilir; duyurularda kampanya/indirim dili
 kullanmayın. Parametre değerleri satır sonu içeremez; uygulama bunları tek satıra indirir.
 
-## Uygulama tarafı
+## Uygulama tarafı: ekrandan kurulum (yönetici)
 
-Sunucuda `.env.local` dosyasına (bkz. `.env.example`):
+WhatsApp bilgileri sunucu dosyasına değil, uygulamanın veritabanına girilir. Sunucuyu yeniden başlatmak gerekmez.
 
-```
-WHATSAPP_TOKEN=<kalıcı erişim anahtarı>
-WHATSAPP_PHONE_NUMBER_ID=<telefon numarası kimliği>
-```
+1. Yönetici hesabıyla girin: **Kurum → Kurum ayarları → WhatsApp ayarları** (`/admin/whatsapp`).
+2. Alanları doldurun:
+   | Alan | Nereden |
+   | --- | --- |
+   | Kalıcı erişim anahtarı | 4. adımda oluşturduğunuz sistem kullanıcısı anahtarı |
+   | Telefon numarası kimliği | API Setup ekranındaki *Phone number ID* (yalnızca rakam; telefon numarasının kendisi değil) |
+   | İşletme hesabı kimliği (isteğe bağlı) | *WhatsApp Business Account ID*. Girilirse bağlantı testi şablonların onay durumunu da kontrol eder |
+   | Devamsızlık / Duyuru / Ödev şablonu | Meta'da oluşturduğunuz şablon adları (varsayılanlar yukarıdaki tablodaki adlar) |
+   | Şablon dili | Şablonu oluşturduğunuz dil kodu, Türkçe için `tr` |
+   | Gelişmiş → Graph API sürümü | Genellikle değiştirmeyin (varsayılan `v27.0`) |
+3. **Kaydet**'e basın. Ekranın üstünde "WhatsApp bağlı" görünür; bildirim ekranlarında "WhatsApp ile gönder" tuşu çıkar.
+4. **Bağlantıyı test et**'e basın. Uygulama kayıtlı bilgilerle Meta'dan numara bilgisini okur (işletme hesabı kimliği
+   girildiyse şablon listesini de). Hiçbir veliye mesaj gönderilmez. Sonuç sade bir mesajla gösterilir; örneğin
+   "Bağlantı başarılı: Kurum Adı · +90 …" ya da "Erişim anahtarı geçersiz veya süresi dolmuş".
 
-Sunucuyu yeniden başlatın. Kurum → Kurum ayarları ekranında "WhatsApp Business bağlı" görünür.
-Gönderim sonuçları Kurum → Bildirim geçmişi ekranında listelenir; Meta'nın verdiği hata mesajları da orada görünür.
+Erişim anahtarı:
 
-Notlar:
+- Kaydedildikten sonra ekranda **yalnızca son 4 karakteri** görünür (`••••abcd`). Anahtar tarayıcıya hiç gönderilmez.
+- Anahtar alanını **boş bırakıp** kaydederseniz kayıtlı anahtar korunur; yalnızca diğer alanlar değişir.
+- Anahtar veritabanında (`whatsapp_settings` tablosu) durur. Veritabanı dosyasına ve yedeklerine erişimi sınırlayın.
+- **WhatsApp bağlantısını kaldır** tuşu kayıtlı anahtarı ve kimlikleri siler; bildirimler yeniden SMS bağlantısıyla gider.
 
-- Anahtar yalnızca sunucuda durur, tarayıcıya gönderilmez. `.env.local` dosyasını git'e eklemeyin.
+## Gönderim ve hatalar
+
+- Gönderim sonuçları **Kurum → Bildirim geçmişi** ekranında listelenir; hata mesajları da orada görünür.
+- Meta'nın hata kodları Türkçe, sade bir açıklamaya çevrilir (ör. kod 190: anahtar geçersiz, 132001: şablon bulunamadı,
+  131026: veli numarası WhatsApp kullanmıyor).
+- Anahtar, şablon veya hesapla ilgili bir hatada sonraki velilere de gönderilemeyeceği için toplu gönderim
+  **durdurulur**; ekranda kaç veliye gönderilmediği yazar. Yönetici bu durumda WhatsApp ayarlarına yönlendirilir.
+  Sorun giderilene kadar ayarı kaldırıp SMS ile gönderebilirsiniz.
 - Meta'nın "kabul edildi" yanıtı mesajın iletildiği anlamına gelmez; iletim/okundu bilgisi için webhook
   kurulması gerekir (bu sürümde yok).
-- Yerel test için `WHATSAPP_API_BASE` ile sahte bir sunucuya yönlendirilebilir.
+
+## Geliştirici notları
+
+- Eski kurulumlarda `.env.local` içindeki `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_*` vb.
+  artık **okunmaz**. Bu değerleri bir kez yukarıdaki ekrana girin, sonra `.env.local`'den silin.
+- Yerel test için yalnızca `WHATSAPP_API_BASE` ile istekler sahte bir sunucuya yönlendirilebilir (kimlik bilgisi değildir).

@@ -5,6 +5,7 @@ import { formatPhone } from '@/lib/validation';
 import { requireAdmin } from '@/lib/session';
 import { DELIVERY_RESULT_LABELS, NOTIFICATION_TYPE_LABELS } from '@/lib/labels';
 import { formatDateTime } from '@/lib/date';
+import { isWhatsAppEnabled } from '@/lib/whatsapp';
 
 export const metadata = { title: 'Bildirim geçmişi' };
 
@@ -25,7 +26,15 @@ export default async function NotificationHistoryPage({ searchParams }: PageProp
   return (
     <div>
       <PageHeader title="Bildirim geçmişi" subtitle="Son 300 kayıt" backHref="/admin" />
-      <div className="mb-3">
+      <div className="mb-3 space-y-2">
+        {!isWhatsAppEnabled() ? (
+          <Notice tone="warning">
+            WhatsApp bağlı değil; yeni bildirimler SMS uygulamasıyla gönderilir.{' '}
+            <Link href="/admin/whatsapp" className="font-medium underline">
+              WhatsApp ayarları
+            </Link>
+          </Notice>
+        ) : null}
         <Notice>SMS ile açılan mesajların veliye ulaşıp ulaşmadığı bilinemez; yalnızca mesajın açıldığı kaydedilir. WhatsApp ile gidenlerde gönderimin kabul edildiği görünür.</Notice>
       </div>
       <nav className="mb-3 flex flex-wrap gap-2" aria-label="Tür">

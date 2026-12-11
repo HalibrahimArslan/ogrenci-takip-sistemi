@@ -9,7 +9,8 @@ import { parseWithZod } from '@conform-to/zod/v4';
 import type { SubmissionResult } from '@conform-to/react';
 import type { UserRole } from '../types';
 import { subjectSchema, classroomSchema } from '../schemas';
-import { userSchema, institutionNameSchema } from '../schemas';
+import { userSchema, institutionNameSchema, whatsappSettingsSchema } from '../schemas';
+import { checkWhatsAppConnection, getWhatsAppConfig, type ConnectionCheck } from '../whatsapp';
 
 export async function saveClassroom(id: number | null, _: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
   await requireAdmin();
@@ -102,4 +103,51 @@ export async function saveInstitutionName(_: SubmissionResult<string[]> | undefi
   execute('UPDATE institution_settings SET institution_name = ? WHERE id = 1', institutionName);
   revalidatePath('/', 'layout');
   return result.reply();
+}
+
+// ---------- WhatsApp ayarları (/admin/whatsapp) ----------
+
+/**
+ * WhatsApp ayarlarını kaydeder. Erişim anahtarı boş gelirse kayıtlı anahtar korunur.
+ * Anahtar hiçbir yanıtta istemciye geri gönderilmez (hideFields).
+ */
+export async function saveWhatsAppSettings(_: SubmissionResult<string[]> | undefined, f: FormData): Promise<SubmissionResult<string[]>> {
+  const user = await requireAdmin();
+  const result = parseWithZod(f, { schema: whatsappSettingsSchema });
+  if (result.status !== 'success') return result.reply({ hideFields: ['accessToken'] });
+  const v = result.value;
+  const stored = queryOne<{ accessToken: string }>('SELECT access_token FROM whatsapp_settings WHERE id = 1');
+  const accessToken = v.accessToken || stored?.accessToken;
+  if (!accessToken) return result.reply({ fieldErrors: { accessToken: ['Erişim anahtarını girin.'] }, hideFields: ['accessToken'] });
+
+  execute(
+    `INSERT INTO whatsapp_settings (id, access_token, phone_number_id, business_account_id, api_version, template_language,
+       absence_template, announcement_template, homework_template, updated_by, updated_at)
+     VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now','localtime'))
+     ON CONFLICT (id) DO UPDATE SET access_token = excluded.access_token, phone_number_id = excluded.phone_number_id,
+       business_account_id = excluded.business_account_id, api_version = excluded.api_version, template_language = excluded.template_language,
+       absence_template = excluded.absence_template, announcement_template = excluded.announcement_template,
+       homework_template = excluded.homework_template, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+    accessToken, v.phoneNumberId, v.businessAccountId || null, v.apiVersion, v.templateLanguage,
+    v.absenceTemplate, v.announcementTemplate, v.homeworkTemplate, user.id,
+  );
+  revalidatePath('/', 'layout');
+  return result.reply({ hideFields: ['accessToken'] });
+}
+
+/** WhatsApp bağlantısını kaldırır; bildirimler yeniden SMS bağlantısıyla gönderilir. */
+export async function removeWhatsAppSettings() {
+  await requireAdmin();
+  execute('DELETE FROM whatsapp_settings WHERE id = 1');
+  revalidatePath('/', 'layout');
+}
+
+/** Kayıtlı bilgilerle Meta'ya yalnızca okuma isteği atar; hiçbir veliye mesaj göndermez. */
+// Parametre useActionState'in önceki durumu; kullanılmıyor.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export async function testWhatsAppConnection(_previousState: ConnectionCheck | null): Promise<ConnectionCheck> {
+  await requireAdmin();
+  const config = getWhatsAppConfig();
+  if (!config) return { success: false, message: 'Önce erişim anahtarını ve telefon numarası kimliğini kaydedin.', details: [] };
+  return checkWhatsAppConnection(config);
 }

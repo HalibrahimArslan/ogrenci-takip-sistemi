@@ -97,7 +97,7 @@ Kullanıcı kartı, (yönetici) Kurum yönetimi bağlantıları, Şifre değişt
 ### Velilere bildirim (`/notify/absence`, `AbsenceNotifier`)
 - Yalnızca "Gelmedi" öğrenciler; her öğrenci kartında velileri ve onay kutuları (bildirim istemeyen veli soluk ve işaretsiz).
 - Rozet: Bildirilmedi / WhatsApp ✓ / SMS açıldı ✓ / Gönderilemedi. Velisi yoksa "Kayıtlı veli telefonu yok, bu öğrenci atlanır."
-- **WhatsApp ayarlıysa:** alt çubukta "WhatsApp ile gönder (N veli)"; sonuç ve hatalar sayfada listelenir.
+- **WhatsApp ayarlıysa:** alt çubukta "WhatsApp ile gönder (N veli)"; sonuç ve hatalar sayfada listelenir (`DeliveryReportNotice`). Anahtar/şablon/hesap hatasında gönderim durur, kalan veli sayısı yazılır; yöneticiye WhatsApp ayarları bağlantısı, öğretmene "Kurum yöneticisine haber verin." gösterilir. Hiç veli seçilmediyse "Alıcı seçilmedi."
 - **Ayarlı değilse:** düzenlenebilir mesaj + SMS sayacı + örnek mesaj; her öğrenci kartında "SMS uygulamasını aç (N veli)".
 
 ### Dersler ve ders kaydı (`/lessons`, `/lessons/new`, `/lessons/[id]`, `LessonForm`)
@@ -150,7 +150,15 @@ Numara kayıtlıysa: "Bu numara [Ad] adına kayıtlı. Bu veliyi öğrenciye ba�
 - **Öğretmenler:** ad, soyad, kullanıcı adı, telefon, şifre, rol, aktif.
 - **Dersler:** ekle / sil; "Örnek dersleri ekle" ile hazır liste.
 - **Bildirim geçmişi:** tür filtresi; kanal (WhatsApp / SMS) ve sonuç; satıra dokununca metin ve hata.
-- **Kurum ayarları:** kurum adı (mesaj sonuna eklenir), WhatsApp bağlantı durumu, KVKK uyarısı.
+- **Kurum ayarları:** kurum adı (mesaj sonuna eklenir), "WhatsApp ayarları" satırı (bağlı / bağlı değil), KVKK uyarısı.
+
+### WhatsApp ayarları (`/admin/whatsapp`, `WhatsAppSettingsForm`, `WhatsAppTestButton`)
+Yalnızca yönetici. Kurum ayarlarındaki "WhatsApp ayarları" satırından açılır; geri → Kurum ayarları.
+- Üstte durum: "WhatsApp bağlı … Son değişiklik: …" (yeşil) veya "WhatsApp bağlı değil …" (sarı).
+- Form: kalıcı erişim anahtarı (parola alanı; kayıtlıysa yalnızca `••••abcd` ipucu, boş bırakılırsa korunur), telefon numarası kimliği (rakam), işletme hesabı kimliği (isteğe bağlı), devamsızlık / duyuru / ödev şablon adları, şablon dili (`tr`), "Gelişmiş" içinde Graph API sürümü. Kaydet → "Kaydedildi."
+- "Bağlantı testi": "Bağlantıyı test et" Meta'dan yalnızca numara bilgisini (ve işletme hesabı kimliği varsa şablon onay durumlarını) okur; sonuç yeşil/kırmızı bilgi kutusunda, ayrıntılar madde madde. Veliye mesaj gitmez.
+- "WhatsApp bağlantısını kaldır" (onay sorar): kayıtlı bilgiler silinir, bildirimler SMS bağlantısına döner.
+- Hatalar: alan altında kısa Türkçe mesaj (ör. "Telefon numarası kimliği yalnızca rakamdan oluşur").
 
 ### Dönemler (`/admin/periods`)
 Aktif dönemin adı ve başlangıç/bitiş tarihleri düzenlenir. Tüm dönemler listesinde durum rozeti (Aktif / Arşiv), tarih aralığı, sınıf ve öğrenci sayısı görünür. “Yeni döneme geç” sihirbazını açar. Arşiv dönemine dokununca dönem özeti açılır.

@@ -249,6 +249,23 @@ const MIGRATIONS: string[] = [
   ALTER TABLE students DROP COLUMN school;
   CREATE INDEX idx_students_school ON students(school_id);
   `,
+  // 5: WhatsApp Cloud API settings, entered by the admin on /admin/whatsapp (previously .env.local). One row at most;
+  // no row = WhatsApp not configured (parents are notified through the sms: link).
+  `
+  CREATE TABLE whatsapp_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    access_token TEXT NOT NULL,
+    phone_number_id TEXT NOT NULL,
+    business_account_id TEXT,
+    api_version TEXT NOT NULL DEFAULT 'v27.0',
+    template_language TEXT NOT NULL DEFAULT 'tr',
+    absence_template TEXT NOT NULL DEFAULT 'devamsizlik_bildirimi',
+    announcement_template TEXT NOT NULL DEFAULT 'kurum_duyurusu',
+    homework_template TEXT NOT NULL DEFAULT 'odev_bildirimi',
+    updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+  );
+  `,
 ];
 
 function applyMigrations(d: DatabaseSync) {
